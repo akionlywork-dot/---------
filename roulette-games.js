@@ -32,6 +32,9 @@ const TIMING = {
   diceResult: 800,           // 役の名前が出てから結果が出るまで
 };
 
+// ボタンに押したときの動きをつける。そのページにボタンがなければ何もしない（index.html はルーレットだけなので）
+const onClick = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+
 // 「惜しい！」の演出が出る割合（0.6 = 60%）。当たる確率は変わらず、見せ方だけが変わる
 const NEAR_RATE = { wheel: .6, slot: .45, gara: .4, kuji: .45, dice: .5 };
 
@@ -53,11 +56,11 @@ const sliceAtPointer = angle => Math.floor((((POINTER_ANGLE - angle) % 360) + 36
 function spin(){
   if (!startRound()) return;
   const i = drawPrize();
-  // 隣のマスが「見せかけの大賞」（3000円以上で w=0）なら、「惜しい」にできる
-  const isFakeBig = n => yenOf(items[n]) >= 3000 && items[n].w === 0;
-  const neighbors = [[(i + SLICE_COUNT - 1) % SLICE_COUNT, -1], [(i + 1) % SLICE_COUNT, 1]].filter(([n]) => isFakeBig(n));   // [マスの番号, どちら側か]
+  // 隣のマスが「大当たり」（BIG_PRIZE_YEN＝3000円以上）なら、「惜しい」にできる
+  const isBig = n => yenOf(items[n]) >= BIG_PRIZE_YEN;
+  const neighbors = [[(i + SLICE_COUNT - 1) % SLICE_COUNT, -1], [(i + 1) % SLICE_COUNT, 1]].filter(([n]) => isBig(n));   // [マスの番号, どちら側か]
   const bigNeighbor = neighbors.length ? pickOne(neighbors) : null;
-  const near = !isKakutei() && !!bigNeighbor && yenOf(items[i]) < 3000 && Math.random() < NEAR_RATE.wheel;
+  const near = !isKakutei() && !!bigNeighbor && yenOf(items[i]) < BIG_PRIZE_YEN && Math.random() < NEAR_RATE.wheel;
 
   // どこで止めるか：マスの真ん中から少しずらす。惜しいときは大賞側の端ギリギリ
   let offset = (Math.random() - .5) * SLICE_ANGLE * WHEEL_SPIN.wobble;
@@ -96,7 +99,7 @@ function spin(){
     }
   })(startTime);
 }
-$("go").onclick = spin;
+onClick("go", spin);
 
 // ============================================================
 // ② スロット（賞金表 GAMES.slot：k=絵柄の組み合わせ）
@@ -155,7 +158,7 @@ function slot(){
     };
   });
 }
-$("slotgo").onclick = slot;
+onClick("slotgo", slot);
 
 // ============================================================
 // ③ カード（賞金表 GAMES.card。選ばなかったカードに大賞を見せる）
@@ -258,7 +261,7 @@ function gara(){
     } else dropBall();
   }, TIMING.garaTurn);
 }
-$("garago").onclick = gara;
+onClick("garago", gara);
 
 // ============================================================
 // ⑤ おみくじ（賞金表 GAMES.kuji：f=運勢 m=一言）
@@ -285,7 +288,7 @@ function kuji(){
     }, TIMING.kujiSlip);
   }, TIMING.kujiShake);
 }
-$("kujigo").onclick = kuji;
+onClick("kujigo", kuji);
 
 // ============================================================
 // ⑥ チンチロ風（賞金表 GAMES.dice：role=役。3つのサイコロをどんぶりに振る）
@@ -359,4 +362,4 @@ function dice(){
     setTimeout(() => finishRound(prize, near, "1が2つ並んだのに…あと1つでピンゾロ（" + topPrize(table).t + "）！", dice), TIMING.diceResult);
   }, stopAt[2] + TIMING.diceName);
 }
-$("dicego").onclick = dice;
+onClick("dicego", dice);
