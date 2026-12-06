@@ -30,6 +30,12 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 .menu a:active{transform:scale(.92)}
 .menu svg{width:min(22vw,82px);height:auto}
 @keyframes wob{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+/* まだ解放されていない遊び（home.js が locked をつける）：うすく・揺らさない。次に解放されるものは赤い枠 */
+.menu a.locked{animation:none;background:#ece3d0;color:#3a2a20aa;border-style:dashed;cursor:default}   /* 箱は不透明のまま（背景が透けない）、中身だけうすく */
+.menu a.locked svg{filter:grayscale(.8);opacity:.45}
+.menu a.next{border-color:var(--c-red)}
+.menu a small{font-size:12px}
+.menu a.next small{color:var(--c-red);font-weight:700}
 
 /* ===== お年玉帳 ===== */
 #book{position:relative;z-index:1;font:inherit;font-size:17px;color:var(--c-outline);background:var(--c-paper);border:var(--line);border-radius:20px;padding:8px 22px;margin:6px 0 24px;cursor:pointer}

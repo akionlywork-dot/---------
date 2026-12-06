@@ -69,6 +69,7 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 #seg{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;width:min(94vw,400px);border-radius:24px;overflow:visible}
 #seg::before{width:calc((100% - 6px)/3);height:calc((100% - 6px)/2);bottom:auto;border-radius:19px;transform:translate(calc(var(--col,0)*100%),calc(var(--row,0)*100%))}
 #seg button{font-size:14px;padding:10px 2px;border-radius:19px;gap:4px;min-height:var(--tap-min)}
+#seg button.locked{opacity:.45}   /* まだ解放されていない遊び（押すと解放日が出る） */
 
 /* ===== ① ルーレット ===== */
 /* 盤の大きさ --size：画面の幅の78%、380px、画面の高さの44% のうちいちばん小さいもの。--r は電球を並べる半径 */
@@ -250,8 +251,20 @@ body[data-page=top]{padding-top:64px;gap:8px}                                   
 #bigs em{margin-left:auto;font-style:normal;font-weight:700}
 body[data-page=top] .pane{min-height:auto;padding:26px 18px 16px}                /* ルーレットだけなので、舞台を低めに */
 body[data-page=top] .stage{--size:min(74vw,340px,38dvh)}                         /* 盤も少し小さめ（下のシェアまで見えやすく） */
-.more{position:relative;z-index:1;font-size:clamp(13px,4vw,15px);white-space:nowrap;color:var(--c-outline);background:var(--c-paper);border:var(--line);border-radius:var(--radius-pill);
-  padding:6px 16px;text-decoration:none;min-height:var(--tap-min);display:inline-flex;align-items:center}
+/* 遊びの一覧（schedule.js の renderLineup が中身を作る）：3列。解放ずみは押せる、まだのものは鍵と日付 */
+.lineup-wrap{position:relative;z-index:1;width:min(92vw,360px);background:var(--c-paper);border:var(--line-thick);border-radius:var(--radius-l);padding:8px 10px 10px}
+.lineup-wrap h2{margin:0 0 6px;font-size:17px;font-weight:400;color:var(--c-red);text-align:center}
+.lineup-wrap h2 small{display:block;font-size:12px;color:var(--c-outline)}
+#lineup{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lu{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-height:var(--tap-min);border:2px solid var(--c-outline);border-radius:var(--radius-m);
+  background:#fff;color:var(--c-outline);text-decoration:none;font-size:13px;white-space:nowrap}
+.lu-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c-red);color:var(--c-paper);font-size:16px}
+.lu small{font-size:11px;opacity:.75}
+.lu.here{background:var(--c-gold-light)}
+.lu.locked{background:#ece3d0;border-style:dashed;opacity:.8}
+.lu.locked .lu-ic{background:#0002;font-size:14px}
+.lu.next{opacity:1;border-color:var(--c-red)}
+.lu.next small{color:var(--c-red);opacity:1;font-weight:700}
 
 /* ===== 小さいスマホ（幅370px以下） ===== */
 @media (max-width:370px){

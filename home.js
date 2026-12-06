@@ -1,12 +1,13 @@
 // ===== home.js：ホーム画面 =====
 // お年玉帳（ゲーム側 roulette-core.js が保存した記録を読む）と、帳面の開閉。背景の飾りは bg.js
-// ※ ホームとゲームは別のページなので、下の BOOK_KEY と GAME_NAMES は roulette-core.js と同じ中身を書いている
+// ※ ホームとゲームは別のページなので、下の BOOK_KEY は roulette-core.js と同じ中身を書いている
+// ※ 遊びの名前と公開日は schedule.js の GAME_LIST（このファイルより先に読み込まれる）
 
 // ============================================================
 // 決まった数字
 // ============================================================
 const BOOK_KEY = "otoshidama";   // お年玉帳を保存する場所の名前（roulette-core.js と同じにすること）
-const GAME_NAMES = {wheel:"ルーレット", slot:"スロット", card:"カード", gara:"ガラポン", kuji:"おみくじ", dice:"チンチロ"};
+const GAME_NAMES = Object.fromEntries(GAME_LIST.map(g => [g.id, g.name]));   // {wheel:"ルーレット", …}
 const CHART_DAYS = 7;            // グラフに出す日数（新しい日から）
 const LIST_COUNT = 12;           // 一覧に出す記録の数（新しいものから）
 
@@ -77,3 +78,18 @@ $("clr").onclick = () => {
 $("book").onclick = () => { renderBook(); $("ov").classList.add("on"); };   // 帳面を開く
 $("cls").onclick = () => $("ov").classList.remove("on");                     // 帳面を閉じる
 renderBook();
+
+// ============================================================
+// メニュー：まだ解放されていない遊びに鍵をつける（押せなくして、「12/12 解放」「あと2日」を出す）
+// ============================================================
+document.querySelectorAll(".menu a[data-id]").forEach(a => {
+  const id = a.dataset.id;
+  if (Release.isOpen(id)) return;
+  a.classList.add("locked");
+  if (id === Release.nextId()) a.classList.add("next");
+  a.removeAttribute("href");                    // 押してもページが変わらないように
+  a.setAttribute("aria-disabled", "true");
+  const note = document.createElement("small");
+  note.textContent = "🔒 " + Release.lockText(id);
+  a.appendChild(note);
+});

@@ -257,3 +257,12 @@ const params = new URLSearchParams(location.search);   // home.html から ?m=wh
 setTheme(params.get("th") || "wa");
 if (params.get("m")) setMode(params.get("m"));
 updateShare();   // シェアのリンクと挑戦回数を、最初に1回書いておく
+
+// まだ解放されていない遊びのボタンに鍵をつける（上のメニュー。押すと「〇/〇 に解放！」と出る）
+document.querySelectorAll("[data-m]").forEach(b => {
+  if (Release.isOpen(b.dataset.m)) return;
+  b.classList.add("locked");
+  b.querySelector(".ic").textContent = "🔒";
+  b.title = Release.lockText(b.dataset.m);
+});
+Release.renderLineup($("lineup"), mode);   // 入り口のページの「遊びの一覧」（ないページでは何もしない）

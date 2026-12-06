@@ -141,6 +141,10 @@ function setTheme(name){
 // 遊びを切り替える（遊んでいる最中や、知らない名前なら何もしない）
 function setMode(name){
   if (busy || !GAMES[name]) return;
+  if (!Release.isOpen(name)) {   // まだ解放されていない遊び（schedule.js）は開かない
+    showMessage(`${GAME_NAMES[name]}は ${Release.dateText(name)} に解放！`);
+    return;
+  }
   mode = name;
   document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", b.dataset.m === name));
   GAME_IDS.forEach(id => { if ($("p-" + id)) $("p-" + id).hidden = id !== name; });   // 選んだ遊びの画面だけ出す（ないページでは何もしない）
