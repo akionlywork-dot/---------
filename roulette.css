@@ -71,8 +71,8 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 #seg button{font-size:14px;padding:10px 2px;border-radius:19px;gap:4px;min-height:var(--tap-min)}
 
 /* ===== ① ルーレット ===== */
-/* 盤の大きさ：画面の幅の78%、380px、画面の高さの44% のうちいちばん小さいもの。--r は電球を並べる半径 */
-.stage{position:relative;width:min(78vw,380px,44dvh);aspect-ratio:1;--r:calc(min(78vw,380px,44dvh)/2 - 7px)}
+/* 盤の大きさ --size：画面の幅の78%、380px、画面の高さの44% のうちいちばん小さいもの。--r は電球を並べる半径 */
+.stage{--size:min(78vw,380px,44dvh);position:relative;width:var(--size);aspect-ratio:1;--r:calc(var(--size)/2 - 7px)}
 .rim{position:absolute;inset:0;border-radius:50%;background:var(--rim);box-shadow:0 14px 40px #000a}
 #wheel{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%;box-shadow:0 0 0 3px #0008,0 0 0 5px var(--gold)}
 /* まわりの電球（回っているあいだ点滅） */
@@ -226,6 +226,32 @@ body.kakutei h1{animation:glow .5s infinite alternate}
 #ci .b2{background:linear-gradient(90deg,#ff2d55,#ffd60a);animation:slide .9s 1.1s forwards}
 #ci .b3{background:linear-gradient(90deg,#ff2d55,#ffd60a,#30d158,#0a84ff,#bf5af2);animation:slide 1s 2s forwards}
 @keyframes slide{0%{opacity:1;transform:rotate(-10deg) translateX(-120%)}20%,75%{opacity:1;transform:rotate(-10deg) translateX(0)}100%{opacity:0;transform:rotate(-10deg) translateX(10%)}}
+
+/* ===== シェア・注意書き（両方のページ） ===== */
+.share-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;position:relative;z-index:1}
+#share{background:#111;color:#fff;border-color:#111;font-weight:700}            /* X のボタンは黒 */
+body[data-theme=wa] #share{background:#1a1a1a;color:#fff;border-color:var(--c-outline)}
+.notes{position:relative;z-index:1;margin:0;max-width:min(92vw,380px);font-size:12px;line-height:1.6;text-align:center;
+  background:var(--c-paper-80);border-radius:var(--radius-s);padding:4px 10px;color:var(--c-outline)}
+
+/* ===== 入り口のページ（index.html。body に data-page="top"）：挑戦回数が主役 ===== */
+body[data-page=top]{padding-top:64px;gap:8px}                                   /* 上は1段（ほかの遊び・あたり表・音）だけ */
+.catch{position:relative;z-index:1;margin:-4px 0 0;font-size:clamp(17px,5vw,21px);color:var(--c-red);letter-spacing:.06em;
+  background:var(--c-paper);border:var(--line);border-radius:var(--radius-pill);padding:2px 16px}
+/* 挑戦回数と、大当たりの確率・出た回数 */
+#challenge{position:relative;z-index:1;width:min(92vw,360px);background:var(--c-paper);border:var(--line-thick);border-radius:var(--radius-l);
+  padding:8px 14px 10px;box-shadow:0 0 0 4px var(--c-gold-light)}
+#challenge .tries{display:flex;align-items:baseline;justify-content:center;gap:6px;font-size:16px}
+#challenge .tries b{font-size:clamp(36px,11vw,46px);line-height:1.1;color:var(--c-red)}
+#bigs{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+#bigs li{display:flex;align-items:baseline;gap:4px;font-size:13px;border-top:1px dashed #3a2a2055;padding-top:3px;white-space:nowrap}
+#bigs b{font-size:15px}
+#bigs span{opacity:.75}
+#bigs em{margin-left:auto;font-style:normal;font-weight:700}
+body[data-page=top] .pane{min-height:auto;padding:26px 18px 16px}                /* ルーレットだけなので、舞台を低めに */
+body[data-page=top] .stage{--size:min(74vw,340px,38dvh)}                         /* 盤も少し小さめ（下のシェアまで見えやすく） */
+.more{position:relative;z-index:1;font-size:clamp(13px,4vw,15px);white-space:nowrap;color:var(--c-outline);background:var(--c-paper);border:var(--line);border-radius:var(--radius-pill);
+  padding:6px 16px;text-decoration:none;min-height:var(--tap-min);display:inline-flex;align-items:center}
 
 /* ===== 小さいスマホ（幅370px以下） ===== */
 @media (max-width:370px){

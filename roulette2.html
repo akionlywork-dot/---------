@@ -71,8 +71,11 @@
   <div id="bowl"><div class="d"></div><div class="d"></div><div class="d"></div></div>
   <button class="btn" id="dicego">ふる</button>
 </section>
-<!-- 結果(res)・回数と合計(st)・画像で保存・あたり表(pay)・合言葉の入力欄(pw)・紙吹雪(cf) -->
-<div id="res"></div><div id="st"></div><button class="pill" id="save" hidden>画像で保存</button><div id="pay"></div>
+<!-- 結果(res)・回数と合計(st)・シェアと画像で保存・注意書き・あたり表(pay)・合言葉の入力欄(pw)・紙吹雪(cf) -->
+<div id="res"></div><div id="st"></div>
+<div class="share-row"><a class="pill" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a><button class="pill" id="save" hidden>画像で保存</button></div>
+<p class="notes">※お金は架空です ／ 惜しい演出つき（確率とは関係ありません）</p>
+<div id="pay"></div>
 <div id="pw" hidden><div><b>あいことば</b><input id="pwin" autocomplete="off"><div class="row"><button class="pill" id="pwok">ひらく</button><button class="pill" id="pwx">やめる</button></div></div></div><canvas id="cf"></canvas>
 
 <!-- 読み込み順を変えないこと：土台(core) → 6つの遊び(games) → おまけと起動(extra) -->
