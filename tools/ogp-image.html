@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>OGP画像のもと（1200×630）</title>
+<!-- SNS（X など）にリンクを貼ったときに出る画像（ogp.png）の「もと」。
+     作り直すとき：Chrome でこのファイルを開き、開発者ツール（F12）→ 端末のアイコン → 幅 1200・高さ 630 にして、
+     「︙」→「スクリーンショットをキャプチャ」で保存し、ogp.png と置きかえる。 -->
+<link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+  body{position:relative;font-family:"Yomogi",sans-serif;color:#3a2a20;
+    background:repeating-radial-gradient(circle at 50% 120%,transparent 0 30px,rgba(179,32,42,.07) 30px 33px),linear-gradient(#fbf3e2,#efdfbf)}
+  /* 二重の枠（紅白） */
+  .frame{position:absolute;inset:18px;border:14px solid #b3202a;border-radius:28px}
+  .frame::after{content:"";position:absolute;inset:8px;border:4px solid #3a2a20;border-radius:18px}
+  /* 右下の富士山と初日の出 */
+  svg.fuji{position:absolute;right:66px;bottom:62px;width:430px}
+  /* 文字 */
+  .site{position:absolute;left:84px;top:70px;font-size:44px;background:#fff8ea;border:4px solid #3a2a20;border-radius:22px;padding:2px 26px;color:#b3202a}
+  .catch{position:absolute;left:80px;top:170px;font-size:84px;line-height:1.18;color:#b3202a;letter-spacing:.02em;text-shadow:0 4px 0 #fff8ea}
+  .odds{position:absolute;left:86px;top:392px;font-size:46px;background:#3a2a20;color:#ffe08a;border-radius:16px;padding:4px 22px}
+  .odds b{font-size:58px;color:#fff}
+  .sub{position:absolute;left:88px;top:486px;font-size:30px}
+  .note{position:absolute;left:88px;bottom:44px;font-size:22px;opacity:.75}
+</style>
+</head>
+<body>
+  <div class="frame"></div>
+  <svg class="fuji" viewBox="0 0 470 300">
+    <circle cx="300" cy="120" r="70" fill="#ff8a5b"/>
+    <path d="M10 290 L190 80 Q235 52 280 80 L460 290Z" fill="#7b93c4" stroke="#3a2a20" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M165 110 L190 80 Q235 52 280 80 L305 112 Q284 98 268 118 Q250 96 233 118 Q216 96 199 118 Q182 100 165 110Z" fill="#fff" stroke="#3a2a20" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M0 290 Q110 270 230 288 T470 284 L470 300 L0 300Z" fill="#fbf6ea" stroke="#3a2a20" stroke-width="5"/>
+  </svg>
+  <div class="site">お年玉ひろば</div>
+  <div class="catch">君の手で<br>お年玉をつかみ取れ</div>
+  <div class="odds">10000円は <b>1/10000</b></div>
+  <div class="sub">12/30まで、2日ごとに新しい遊びが解放！</div>
+  <div class="note">※お金は架空です</div>
+</body>
+</html>

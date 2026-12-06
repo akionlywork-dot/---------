@@ -15,6 +15,7 @@
 // サイトの設定（シェアや OGP で使う）
 // ============================================================
 // SITE_URL：公開したページのURL（例 "https://〇〇.github.io/お子図解/"）。空なら、今開いているページのフォルダを使う
+//   ※ index.html の og:url・og:image（YOUR-NAME…の2か所）にも同じURLを書くこと
 const SITE_URL = "";
 const SITE_NAME = "お年玉ひろば";
 const CATCH_COPY = "君の手でお年玉をつかみ取れ";
