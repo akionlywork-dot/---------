@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お小遣いロイヤル抽選</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="roulette.css">
+<link rel="stylesheet" href="bg.css">
+<link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet">
+</head>
+<body data-theme="wa">
+<script src="bg.js"></script>
+<div id="bar">
+  <div class="row1">
+    <a class="pill" href="home.html">‹ ホーム</a>
+    <!-- カジノの切り替えボタンは一時停止中（デザインのコードは残してある） -->
+    <button class="pill" id="paybtn">あたり表</button>
+    <button class="pill" id="mute" aria-label="音の切り替え">♪</button>
+  </div>
+  <div class="seg dock" id="seg" style="--n:6">
+    <button data-m="wheel" class="on"><span class="ic">福</span>ルーレット</button>
+    <button data-m="slot"><span class="ic">籤</span>スロット</button>
+    <button data-m="card"><span class="ic">袋</span>カード</button>
+    <button data-m="gara"><span class="ic">玉</span>ガラポン</button>
+    <button data-m="kuji"><span class="ic">吉</span>おみくじ</button>
+    <button data-m="dice"><span class="ic">采</span>チンチロ</button>
+  </div>
+</div>
+<h1 id="ttl"></h1>
+
+<section class="pane" id="p-wheel">
+  <div class="stage" id="stage"><div class="rim"></div><canvas id="wheel"></canvas><div class="ptr" id="ptr"></div><button class="btn" id="go">回す</button></div>
+</section>
+<section class="pane" id="p-slot" hidden>
+  <div id="reels"><div class="rw"><div class="reel">?</div><button class="sb" disabled>止める</button></div><div class="rw"><div class="reel">?</div><button class="sb" disabled>止める</button></div><div class="rw"><div class="reel">?</div><button class="sb" disabled>止める</button></div></div>
+  <button class="btn" id="slotgo">回す</button>
+</section>
+<section class="pane" id="p-card" hidden>
+  <div id="cards">
+    <div class="card"><div class="in"><div class="f back">？</div><div class="f front"></div></div></div>
+    <div class="card"><div class="in"><div class="f back">？</div><div class="f front"></div></div></div>
+    <div class="card"><div class="in"><div class="f back">？</div><div class="f front"></div></div></div>
+  </div>
+  <div id="hint"></div>
+</section>
+<section class="pane" id="p-gara" hidden>
+  <div class="garawrap"><svg viewBox="0 0 260 320">
+    <rect x="26" y="298" width="208" height="16" rx="6" fill="#8a5a2b"/>
+    <path d="M52 298 L78 196 H182 L208 298Z" fill="#c98a4b"/>
+    <text class="ns" x="130" y="262" text-anchor="middle" font-size="26" fill="#fff8ea" font-family="Yomogi,sans-serif">福引</text>
+    <path d="M18 262 H86 L80 286 Q52 296 24 286Z" fill="#e8d4a8"/>
+    <path d="M74 196 L40 238 L60 252 L96 206Z" fill="#8a5a2b"/>
+    <g id="drum">
+      <polygon points="213.1,154.4 164.4,203.1 95.6,203.1 46.9,154.4 46.9,85.6 95.6,36.9 164.4,36.9 213.1,85.6" fill="#d62f3a"/>
+      <polygon points="194.7,146.8 156.8,184.7 103.2,184.7 65.3,146.8 65.3,93.2 103.2,55.2 156.8,55.2 194.7,93.2" fill="#f4c542"/>
+      <rect x="123" y="46" width="14" height="74" rx="6" fill="#8a5a2b"/><circle cx="130" cy="42" r="13" fill="#c98a4b"/><circle cx="130" cy="120" r="16" fill="#8a5a2b"/>
+    </g></svg><div class="ball" id="ball"></div></div>
+  <button class="btn" id="garago">回す</button>
+</section>
+<section class="pane" id="p-kuji" hidden>
+  <div class="kujibox" id="kbox"><div class="stick" id="kstick"></div><div class="kbody">おみくじ</div></div>
+  <div class="slip" id="kslip"></div>
+  <button class="btn" id="kujigo">ふる</button>
+</section>
+<section class="pane" id="p-dice" hidden>
+  <div id="bowl"><div class="d"></div><div class="d"></div><div class="d"></div></div>
+  <button class="btn" id="dicego">ふる</button>
+</section>
+<div id="res"></div><div id="st"></div><button class="pill" id="save" hidden>画像で保存</button><div id="pay"></div>
+<div id="pw" hidden><div><b>あいことば</b><input id="pwin" autocomplete="off"><div class="row"><button class="pill" id="pwok">ひらく</button><button class="pill" id="pwx">やめる</button></div></div></div><canvas id="cf"></canvas>
+
+<script src="roulette-core.js"></script>
+<script src="roulette-games.js"></script>
+<script src="roulette-extra.js"></script>
+</body>
+</html>

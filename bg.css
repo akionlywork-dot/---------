@@ -1,0 +1,17 @@
+/* bg.css：背景（富士山・飾り・花びら）の見た目。形や配置は bg.js */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+#bg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#bg svg *{stroke:#3a2a20;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#bg .ns,#bg .ns *{stroke:none}
+#bg .sway{animation:sway 4s ease-in-out infinite alternate}
+#bg .slow{animation-duration:7s}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+#kite{transform-origin:285px 70px}#shime{transform-origin:180px 20px}
+#bell{transform-origin:120px 36px;pointer-events:auto;cursor:pointer}
+#mochi{transform-box:fill-box;transform-origin:50% 100%;pointer-events:auto;cursor:pointer}
+#mochi.boing{animation:boing .7s}
+@keyframes boing{20%{transform:scale(1.25,.7)}45%{transform:scale(.85,1.2)}70%{transform:scale(1.08,.94)}}
+.p{position:fixed;top:-20px;pointer-events:none;z-index:10;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(360deg)}}
+body[data-theme=casino] #bg,body[data-theme=casino] .p{display:none}
+@media (prefers-reduced-motion:reduce){#bg .sway,.p{animation:none}}
