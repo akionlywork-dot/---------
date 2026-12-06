@@ -8,11 +8,11 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
 ■ ファイルの一覧
 ----------------------------------
 【入り口（SNS から来た人が最初に見るページ）】
-  index.html         ルーレット1つだけ。挑戦回数・大当たりの確率・Xでシェア・ほかの遊びへのリンク
+  index.html         ルーレット1つだけ。挑戦回数・大当たりの確率・Xでシェア・遊びの一覧（解放日つき）
                      見た目は roulette.css の「入り口のページ」（body[data-page=top]）、動きは roulette-*.js を共用
 
 【ホーム】
-  home.html          ホーム画面。6つの遊びのメニューと「お年玉帳」
+  home.html          ホーム画面。遊びのメニュー（公開順。まだのものは鍵つき）と「お年玉帳」
   home.css           ホーム画面の見た目
   home.js            お年玉帳を読んで、合計・日ごとのグラフ・最近の記録を出す
 
@@ -24,6 +24,7 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
   roulette-extra.js  おまけと起動：画像で保存・あたり表・確定演出・合言葉・お祭り・最初の準備
 
 【共通】
+  schedule.js        遊びの公開日（解放のしくみ）。GAME_LIST に 遊び・アイコン・解放日・作り終わったか をまとめてある
   sound.js           効果音のしくみ（全部のページで いちばん最初に読み込む）
                      SE.play("名前") で鳴らす。SE.muted（消音）・SE.volume（音量）・SE.unlock（最初のタップで自動）
                      音の名前の一覧と大きさ・同時に鳴らす数は SOUNDS、合成音の作り方は SYNTH
@@ -52,6 +53,8 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
   お祭りの花火などの間かく … roulette-extra.js の FESTIVAL
   色 ………………………… 共通の色は bg.css の :root、テーマの色は roulette.css の body[data-theme=…]
   角丸・影 …………………… roulette.css / home.css の :root（--radius-*、--shadow-*）
+  遊びの公開日・順番 …… schedule.js の GAME_LIST の open（"2026-12-12" の形）。並び順がメニューの順番
+  新しい遊びを公開する …… 作り終わったら schedule.js の GAME_LIST の ready を true にする（false の間は「準備中」）
   効果音の大きさ ………… sound.js の SOUNDS の vol（音ごと）と、VOLUME_WOBBLE / PITCH_WOBBLE（毎回のゆらぎ）
   効果音をファイルにする … sounds/ に 名前.mp3 を置く（くわしくは sounds/さがす音の一覧.txt）
   シェアの文・公開URL ……roulette-extra.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG・PLAY_VERB
@@ -82,7 +85,7 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
 ■ 守ること（変えると壊れるもの）
 ----------------------------------
   ・JS の読み込み順：roulette-core.js → roulette-games.js → roulette-extra.js
-  ・body のいちばん最初に sound.js → bg.js の順で置く（効果音のしくみ SE と背景を、ほかの部品より先に作るため）
+  ・body のいちばん最初に sound.js → bg.js → schedule.js の順で置く（効果音・背景・公開日を、ほかの部品より先に用意するため）
   ・ファイルのない効果音は、コンソールに「404 sounds/〇〇.mp3」と出るが、合成音で鳴っているだけでまちがいではない
   ・お年玉帳の保存形式：localStorage のキー "otoshidama"
       中身は [ {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}, … ]（新しい300件まで）
@@ -91,7 +94,7 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
       中身は { wheel:{plays:回数, hits:{"10000円":回数,…}}, … }。確定モードと「もう一回」は数えない
       ないときは、お年玉帳から作り直す（お年玉帳の形は変えていない）
   ・index.html にない部品（スロットのボタンなど）があっても動くよう、ボタンは onClick() でつけている
-  ・遊びの名前の一覧 GAME_NAMES も、roulette-core.js と home.js の2か所にある
+  ・遊びの名前：roulette-core.js の GAME_NAMES（作り終わった遊び）と、schedule.js の GAME_LIST（全部の遊び。home.js もこれを使う）
   ・カジノテーマ（URL に ?th=casino をつけると出る）は今は使っていないが、あとで使うので消さない
   ・提灯のゆれ（@keyframes sway）と降ってくる文字（.p）は bg.css にある。roulette 側も使っている
 
@@ -101,3 +104,9 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
   roulette2.html?m=slot     … 最初に開く遊び（wheel / slot / card / gara / kuji / dice）
   roulette2.html?th=casino  … カジノテーマ
   知らない名前のときは、ルーレット／お正月テーマになる
+  まだ解放されていない遊びを ?m= で開いても、「〇/〇 に解放！」と出てルーレットのまま
+
+  確認用（自分だけで使う。どのページでも使える。そのタブを閉じるまで覚えている）
+  ?preview=1                … まだの遊びも全部遊べる（?preview=0 でもとに戻す）
+  ?today=2026-12-15         … 今日がその日だとして、解放の見た目を確認する（?today=0 でもとに戻す）
+  ※ 解放はスマホの時計で決まるので、端末の日付を変えれば先に遊べてしまう（お金はかからないので、それでよしとしている）
