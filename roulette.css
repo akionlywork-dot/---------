@@ -45,7 +45,7 @@ h1,.pane,#res,#st{position:relative;z-index:1}
 @keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
 /* 「回す」「ふる」ボタン（遊んでいる最中は disabled で灰色） */
 .btn{font:inherit;font-weight:800;letter-spacing:.2em;color:var(--btn-text);background:var(--btn);border:2px solid var(--gold);border-radius:30px;padding:10px 34px;font-size:18px;cursor:pointer;box-shadow:var(--shadow-btn)}
-.btn:disabled{filter:grayscale(.8) brightness(.8);cursor:default}
+.btn:disabled{opacity:.5;filter:saturate(.7);cursor:default}   /* 押せないとき：色を残したまま半分だけ薄く */
 
 /* ===== 上のメニュー（ホームへ・あたり表・音 と、6つの遊びの切り替え） ===== */
 #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;padding:8px 10px 0;z-index:5}
@@ -91,7 +91,7 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 .rw{display:flex;flex-direction:column;gap:8px;align-items:center;width:min(23vw,96px)}   /* リール1つと止めるボタンの組 */
 .reel{width:100%;aspect-ratio:3/4;display:grid;place-items:center;font-size:clamp(38px,12vw,56px);font-weight:800;background:var(--panel);color:var(--symbol);border-radius:8px;box-shadow:inset 0 0 14px #000a}
 .sb{font:inherit;font-weight:800;font-size:15px;width:100%;padding:7px 0;min-height:var(--tap-min);color:var(--btn-text);background:var(--btn);border:2px solid var(--gold);border-radius:var(--radius-m);cursor:pointer;box-shadow:var(--shadow-small)}
-.sb:disabled{filter:grayscale(.8) brightness(.8);cursor:default}
+.sb:disabled{opacity:.5;filter:saturate(.7);cursor:default}
 /* リーチ：最後のリールが光ってふくらむ */
 .reel.reach{animation:reach .45s infinite alternate;box-shadow:0 0 18px 5px #ffd34d,inset 0 0 14px #000a}
 @keyframes reach{to{transform:scale(1.08)}}
@@ -205,7 +205,7 @@ body.kakutei #bg::after{content:"";position:absolute;inset:-60%;pointer-events:n
   background:repeating-conic-gradient(from 0deg at 50% 55%,#fff 0 5deg,#0000 5deg 22deg);animation:beam 7s linear infinite}
 @keyframes beam{to{transform:rotate(360deg)}}
 /* 提灯（ぶら下がって揺れる。揺れる動き sway は bg.css にある） */
-#fest{position:fixed;inset:0;z-index:6;pointer-events:none}
+#fest{position:fixed;inset:0;z-index:4;pointer-events:none}   /* 上のメニュー（z-index:5）より奥に置き、ボタンを隠さない */
 .lantern{position:absolute;width:44px;height:56px;margin-left:-22px;border-radius:50%/46%;border:var(--line-thick);display:grid;place-items:center;
   background:radial-gradient(circle at 50% 30%,#ff7a6e,var(--c-red-deep) 70%);box-shadow:0 0 22px 6px #ff3b30aa;transform-origin:50% -40px;animation:sway 2.4s ease-in-out infinite alternate}
 .lantern::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:60px;background:var(--c-outline)}   /* つり下げるひも */
