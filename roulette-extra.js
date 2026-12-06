@@ -88,6 +88,7 @@ function renderPay(){
   const levelHtml = `<br><small>むずかしさ：${game.level}</small>`;
   const real = table.filter(x => x.t !== "もう一回");
   const amounts = [...new Set(real.map(x => x.t))].sort((a, b) => parseInt(b) - parseInt(a));   // 金額を大きい順に（同じものは1つに）
+  const keep = text => `<span class="nowrap">${text}</span>`;   // このかたまりの途中では改行しない
   let html;
   if (mode === "slot") {
     const label = k => /^t\d$/.test(k) ? `${symbols[+k[1]]} ${symbols[+k[1]]} ${symbols[+k[1]]}`
@@ -98,10 +99,10 @@ function renderPay(){
     const roleCell = role => ROLE[role][0] + (ROLE[role][1] ? `<br><small>${ROLE[role][1]}</small>` : "");
     html = `<b>チンチロの役と金額</b>${levelHtml}<table>${table.map(x => `<tr><td>${roleCell(x.role)}</td><td>${x.t}</td></tr>`).join("")}</table>`;
   }
-  else if (mode === "kuji") html = `<b>運勢と金額</b>${levelHtml}<br>${real.map(x => `${x.f} ${x.t}`).join(" ＞ ")}<br><small>「もう一回」が出たら、ひき直し</small>`;
-  else if (mode === "gara") html = `<b>玉の色と金額</b>${levelHtml}<br>${table.map(x => `<span class="dot" style="background:${ballColor(x.t)}"></span>${x.t}`).join("　")}<br><small>出てきた玉の金額がもらえる</small>`;
-  else if (mode === "card") html = `<b>あたり表</b>${levelHtml}<br>3枚から1枚えらぶ。めくった金額がもらえる<br>${amounts.join(" ＞ ")}<br><small>「もう一回」が出たら、えらび直し</small>`;
-  else html = `<b>あたり表</b>${levelHtml}<br>${amounts.join(" ＞ ")}<br><small>針が止まったマスの金額。「もう一回」は自動でもう一度回る</small>`;
+  else if (mode === "kuji") html = `<b>運勢と金額</b>${levelHtml}<br>${real.map(x => keep(`${x.f} ${x.t}`)).join(" ＞ ")}<br><small>「もう一回」が出たら、ひき直し</small>`;
+  else if (mode === "gara") html = `<b>玉の色と金額</b>${levelHtml}<br>${table.map(x => keep(`<span class="dot" style="background:${ballColor(x.t)}"></span>${x.t}`)).join("　")}<br><small>出てきた玉の金額がもらえる</small>`;
+  else if (mode === "card") html = `<b>あたり表</b>${levelHtml}<br>3枚から1枚えらぶ。めくった金額がもらえる<br>${amounts.map(keep).join(" ＞ ")}<br><small>「もう一回」が出たら、えらび直し</small>`;
+  else html = `<b>あたり表</b>${levelHtml}<br>${amounts.map(keep).join(" ＞ ")}<br><small>針が止まったマスの金額。「もう一回」は自動でもう一度回る</small>`;
   $("pay").innerHTML = html;
 }
 

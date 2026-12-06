@@ -165,6 +165,7 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 #pay td{padding:4px 6px;border-bottom:1px dashed #8886;vertical-align:middle}
 #pay td:last-child{text-align:right;font-weight:800;white-space:nowrap}
 #pay small{opacity:.75}
+#pay::after{content:"タップでとじる";display:block;margin-top:4px;text-align:center;font-size:12px;opacity:.6}   /* 閉じ方の案内 */
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--c-outline);margin-right:3px;vertical-align:-1px}   /* ガラポンの玉の色見本 */
 /* 合言葉の入力欄 */
 #pw{position:fixed;inset:0;z-index:40;background:#0008;display:grid;place-items:center}
@@ -178,7 +179,7 @@ body[data-theme=wa]{font-family:"Yomogi","Hiragino Maru Gothic ProN","Yu Gothic"
 body[data-theme=wa] h1,body[data-theme=wa] #res,body[data-theme=wa] #st,body[data-theme=wa] #hint{background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 16px}
 body[data-theme=wa] #res:empty,body[data-theme=wa] #st:empty,body[data-theme=wa] #hint:empty{visibility:hidden}   /* 空のふせんは見せない */
 body[data-theme=wa] #wheel{box-shadow:0 0 0 3px var(--c-outline)}
-body[data-theme=wa] #pay{background:var(--c-paper-93);border:var(--line)}
+body[data-theme=wa] #pay{background:var(--c-paper);border:var(--line)}
 /* 舞台（遊びの画面）：二重の枠と影。幅はどの遊びでも同じ */
 body[data-theme=wa] .pane{width:min(92vw,360px);min-height:min(52dvh,430px);justify-content:center;padding:32px 18px 22px;border:var(--line-thick);border-radius:var(--radius-stage);
   background:radial-gradient(circle at 50% 38%,#fffdf5f2,#fbf0d8f2 75%),repeating-radial-gradient(circle at 50% 120%,transparent 0 22px,#b3202a14 22px 24px);
