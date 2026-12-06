@@ -2,29 +2,29 @@
 ==================================
 
 スマホ向けの自作ゲームサイトです。HTML / CSS / JavaScript だけで動きます（ビルドなし・外部ライブラリなし）。
-VS Code の Live Server で index.html（入り口）か home.html を開いてください。
+VS Code の Live Server で index.html（ホーム）を開いてください。
 
 
 ■ ファイルの一覧
 ----------------------------------
-【入り口（SNS から来た人が最初に見るページ）】
-  index.html         ルーレット1つだけ。挑戦回数・大当たりの確率・Xでシェア・遊びの一覧（解放日つき）
-                     見た目は roulette.css の「入り口のページ」（body[data-page=top]）、動きは roulette-*.js を共用
-
-【ホーム】
-  home.html          ホーム画面。遊びのメニュー（公開順。まだのものは鍵つき）と「お年玉帳」
+【ホーム（サイトを開くと最初に出る）】
+  index.html         ホーム画面。上から：タイトル・キャッチコピーと確率 → 新着 → 遊びのメニュー（公開順。まだのものはシルエット）
+                     → 次の遊びの予告 → 挑戦の記録とXでシェア → 来場スタンプ → 今日の運勢 → 遊び方 → お年玉帳
+  home.html          前のホームの場所。開くと index.html へ自動で移動する（前のリンクやブックマークのため）
   home.css           ホーム画面の見た目
-  home.js            お年玉帳を読んで、合計・日ごとのグラフ・最近の記録を出す
+  home.js            ホームの中身を作る（確率・新着・シルエット・記録・スタンプ・運勢・お年玉帳）
+  fortune.js         今日の運勢の文章（運勢ごとのひとこと・金運・ラッキーアイテム・ラッキーカラー）。1行足せば増やせる
 
 【遊ぶ画面】
   roulette2.html     遊ぶ画面。上のメニューで6つの遊びを切り替える
   roulette.css       遊ぶ画面の見た目（上から：変数 → 全体 → メニュー → 6つの遊び → 結果 → お正月 → 確定モード → 背景の絵）
-  roulette-core.js   土台：賞金表・決まった数字・状態・盤の絵・音・紙吹雪・抽選・結果の表示
+  roulette-core.js   土台：決まった数字・状態・盤の絵・紙吹雪・抽選・結果の表示・記録の保存
   roulette-games.js  6つの遊び（ルーレット・スロット・カード・ガラポン・おみくじ・チンチロ）
   roulette-extra.js  おまけと起動：画像で保存・あたり表・確定演出・合言葉・お祭り・最初の準備
 
 【共通】
-  schedule.js        遊びの公開日（解放のしくみ）。GAME_LIST に 遊び・アイコン・解放日・作り終わったか をまとめてある
+  prizes.js          賞金表（items と GAMES）と確率の計算・記録を読む部品。ホームと遊ぶ画面の両方で使う
+  schedule.js        サイトの設定（公開URL・キャッチコピー・ハッシュタグ）、遊びの公開日（GAME_LIST）、来場スタンプ
   sound.js           効果音のしくみ（全部のページで いちばん最初に読み込む）
                      SE.play("名前") で鳴らす。SE.muted（消音）・SE.volume（音量）・SE.unlock（最初のタップで自動）
                      音の名前の一覧と大きさ・同時に鳴らす数は SOUNDS、合成音の作り方は SYNTH
@@ -40,15 +40,15 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
 
 ■ 何を変えたいときに、どこを直すか
 ----------------------------------
-  金額・当たりやすさ ………… roulette-core.js の items（ルーレット）と GAMES（ほかの遊び）
+  金額・当たりやすさ ………… prizes.js の items（ルーレット）と GAMES（ほかの遊び）
                               t=金額、oneIn=「何回に1回」（oneIn:10000 なら ちょうど 1/10000）
                               w=当たりやすさの比率（oneIn のない行が、残りの確率を w の比で分け合う。0 は出ない）
-  大当たりの線 ……………… roulette-core.js の BIG_PRIZE_YEN（3000円以上。確率の表示・惜しい演出・シェアで使う）
+  大当たりの線 ……………… prizes.js の BIG_PRIZE_YEN（3000円以上。確率の表示・惜しい演出・シェアで使う）
   待ち時間（演出の長さ） …… roulette-games.js の TIMING（ミリ秒。1000 = 1秒）
   「惜しい！」の出る割合 …… roulette-games.js の NEAR_RATE（0.6 = 60%。当たる確率は変わらない）
   お祝いの大きさ …………… roulette-core.js の CELEBRATE（紙吹雪・花火・降る文字の数）
   ルーレット盤の大きさ …… roulette-core.js の WHEEL
-  ちょいあまの強さ ……… roulette-core.js の SWEET（oneInBoost=10 で 1000〜5000円の確率が10倍）
+  ちょいあまの強さ ……… prizes.js の SWEET（oneInBoost=10 で 1000〜5000円の確率が10倍）
   合言葉 ……………………… roulette-extra.js の PASSWORDS
   お祭りの花火などの間かく … roulette-extra.js の FESTIVAL
   色 ………………………… 共通の色は bg.css の :root、テーマの色は roulette.css の body[data-theme=…]
@@ -57,7 +57,10 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
   新しい遊びを公開する …… 作り終わったら schedule.js の GAME_LIST の ready を true にする（false の間は「準備中」）
   効果音の大きさ ………… sound.js の SOUNDS の vol（音ごと）と、VOLUME_WOBBLE / PITCH_WOBBLE（毎回のゆらぎ）
   効果音をファイルにする … sounds/ に 名前.mp3 を置く（くわしくは sounds/さがす音の一覧.txt）
-  シェアの文・公開URL ……roulette-extra.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG・PLAY_VERB
+  公開URL・キャッチコピー … schedule.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG
+  シェアの文 ……………… 遊ぶ画面は roulette-extra.js の shareText と PLAY_VERB、ホームは home.js の renderRecord
+  来場スタンプ …………… schedule.js の STAMP_FROM / STAMP_TO（期間）と STAMP_TITLES（称号）
+  今日の運勢の文章 ……… fortune.js（出やすさは levels の w）
   保存画像の中身 ………… roulette-extra.js の saveResultImage（大きさは SAVE_IMAGE）
   確率の表示 ……………… 自動（あたり表・入り口の挑戦表は、賞金表から chances() で計算）
   ボタンの最低の高さ ………bg.css の --tap-min（44px。指で押しやすい大きさ）
@@ -84,16 +87,20 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
 
 ■ 守ること（変えると壊れるもの）
 ----------------------------------
-  ・JS の読み込み順：roulette-core.js → roulette-games.js → roulette-extra.js
-  ・body のいちばん最初に sound.js → bg.js → schedule.js の順で置く（効果音・背景・公開日を、ほかの部品より先に用意するため）
+  ・JS の読み込み順（変えないこと）
+      body のいちばん最初：sound.js → bg.js → schedule.js → prizes.js（効果音・背景・公開日・賞金表を先に用意する）
+      遊ぶ画面の最後：    roulette-core.js → roulette-games.js → roulette-extra.js
+      ホームの最後：      fortune.js → home.js
   ・ファイルのない効果音は、コンソールに「404 sounds/〇〇.mp3」と出るが、合成音で鳴っているだけでまちがいではない
   ・お年玉帳の保存形式：localStorage のキー "otoshidama"
       中身は [ {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}, … ]（新しい300件まで）
-      キーの名前は roulette-core.js と home.js の BOOK_KEY の2か所にあるので、変えるなら両方
-  ・挑戦の記録：localStorage のキー "otoshidama-stats"（roulette-core.js の STATS_KEY）
+      キーの名前は prizes.js の BOOK_KEY（1か所）
+  ・挑戦の記録：localStorage のキー "otoshidama-stats"（prizes.js の STATS_KEY）
       中身は { wheel:{plays:回数, hits:{"10000円":回数,…}}, … }。確定モードと「もう一回」は数えない
       ないときは、お年玉帳から作り直す（お年玉帳の形は変えていない）
-  ・index.html にない部品（スロットのボタンなど）があっても動くよう、ボタンは onClick() でつけている
+      ホームの「ぜんぶ消す」で、お年玉帳といっしょに消える
+  ・来場スタンプ："otoshidama-stamps"（["2026-12-10", …]）／今日の運勢："otoshidama-fortune"（その日の結果）
+  ・遊ぶ画面のボタンは onClick() でつけている（ボタンがないページでもエラーにならない）
   ・遊びの名前：roulette-core.js の GAME_NAMES（作り終わった遊び）と、schedule.js の GAME_LIST（全部の遊び。home.js もこれを使う）
   ・カジノテーマ（URL に ?th=casino をつけると出る）は今は使っていないが、あとで使うので消さない
   ・提灯のゆれ（@keyframes sway）と降ってくる文字（.p）は bg.css にある。roulette 側も使っている
