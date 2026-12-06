@@ -1,98 +1,192 @@
-/* roulette.css：ルーレット画面の見た目。上から順に、共通 → 遊びごと → 上書き。
-   同じ名前のルールは「後ろにあるほう」が優先されます。 */
-body[data-theme=casino]{--gold:#d9b86c;--ink:#f3ead7;--ttl:#e9cf8f;--panel:#0c0c10;--sym:#d9b86c;--bgi:radial-gradient(circle at 50% 30%,#0b4332,#021410 75%);
-  --rim:linear-gradient(145deg,#f1dca0,#8a6a24);--btn:linear-gradient(#f1dca0,#b8923f);--btnt:#2a1c00}
-body[data-theme=wa]{--gold:#b8862b;--ink:#2b1a12;--ttl:#a31622;--panel:#fff8ea;--sym:#b3202a;
-  --bgi:repeating-radial-gradient(circle at 50% 110%,transparent 0 26px,rgba(179,32,42,.08) 26px 28px),linear-gradient(#f8f0e0,#e9d8b8);
-  --rim:linear-gradient(145deg,#c4313a,#7c121b);--btn:linear-gradient(#c4313a,#8a1520);--btnt:#fff8ea}
+/* roulette.css：ルーレット画面（roulette2.html）の見た目
+   上から順に：変数 → ページ全体 → 上のメニュー → 6つの遊び → 結果・あたり表 → お正月テーマ → 確定モード → 背景の絵 → 小さい画面
+   ・共通の色（--c-outline など）は bg.css の :root にある
+   ・同じ部品に同じ強さのルールが2つあると「後ろにあるほう」が勝つので、1つの部品のルールはなるべく1か所にまとめてある */
+
+/* ===== 変数：角丸と影（このページだけで使う） ===== */
+:root{
+  --radius-s:10px;              /* 小さい角丸（カード・入力欄） */
+  --radius-m:14px;              /* 中くらい（止めるボタン・あたり表） */
+  --radius-l:16px;              /* 大きい（ふせん・リールの枠・合言葉の箱） */
+  --radius-pill:999px;          /* 両はしが丸いボタン */
+  --radius-stage:26px;          /* お正月テーマの舞台の枠 */
+  --shadow-btn:0 4px 14px #0006;    /* 「回す」ボタン */
+  --shadow-pill:0 3px 10px #0005;   /* 上の小さなボタン・メニュー */
+  --shadow-small:0 3px 8px #0006;   /* 止めるボタン */
+  --shadow-card:0 8px 20px #0007;   /* カード */
+  --line:2.5px solid var(--c-outline);        /* ふつうの太さの輪郭線 */
+  --line-thick:3px solid var(--c-outline);    /* 太い輪郭線 */
+}
+
+/* ===== 変数：テーマごとの色（body の data-theme で切り替わる） =====
+   --gold=金の線  --ink=文字  --title=タイトルと結果  --panel=リールやカードの面  --symbol=絵柄
+   --page-bg=ページの背景  --rim=ルーレットの縁など  --btn=ボタンの色  --btn-text=ボタンの文字 */
+/* カジノ（今は使っていない。?th=casino で出る。あとで使うので残す） */
+body[data-theme=casino]{--gold:#d9b86c;--ink:#f3ead7;--title:#e9cf8f;--panel:var(--c-night);--symbol:#d9b86c;
+  --page-bg:radial-gradient(circle at 50% 30%,#0b4332,#021410 75%);
+  --rim:linear-gradient(145deg,var(--c-gold-light),#8a6a24);--btn:linear-gradient(var(--c-gold-light),var(--c-gold-dark));--btn-text:var(--c-gold-text)}
+/* お正月 */
+body[data-theme=wa]{--gold:#b8862b;--ink:#2b1a12;--title:#a31622;--panel:var(--c-paper);--symbol:var(--c-red);
+  --page-bg:repeating-radial-gradient(circle at 50% 110%,transparent 0 26px,rgba(179,32,42,.08) 26px 28px),linear-gradient(#f8f0e0,#e9d8b8);
+  --rim:linear-gradient(145deg,#c4313a,#7c121b);--btn:linear-gradient(#c4313a,#8a1520);--btn-text:var(--c-paper)}
+
+/* ===== ページ全体 ===== */
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:116px 0 20px;
-  color:var(--ink);background:var(--bgi);font-family:"Shippori Mincho","Yu Mincho","Hiragino Mincho ProN",serif;user-select:none;-webkit-user-select:none;overflow-x:hidden}
-#bar{position:fixed;top:8px;left:0;right:0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px;z-index:5}
-h1{margin:0;font-size:clamp(22px,6vw,32px);font-weight:800;letter-spacing:.14em;color:var(--ttl);cursor:pointer;text-shadow:0 2px 12px #0006}
-.pane{display:flex;flex-direction:column;align-items:center;gap:14px}.pane[hidden]{display:none}
-.btn{font:inherit;font-weight:800;letter-spacing:.2em;color:var(--btnt);background:var(--btn);border:2px solid var(--gold);border-radius:30px;padding:10px 34px;font-size:18px;cursor:pointer;box-shadow:0 4px 14px #0006}
-.btn:disabled{filter:grayscale(.8) brightness(.8);cursor:default}
-/* ルーレット */
-.stage{position:relative;width:min(78vw,380px);aspect-ratio:1;--r:calc(min(78vw,380px)/2 - 7px)}
+/* 上にメニュー（158px）、下にあたり表のための余白（150px） */
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:158px 0 150px;
+  color:var(--ink);background:var(--page-bg);font-family:"Shippori Mincho","Yu Mincho","Hiragino Mincho ProN",serif;user-select:none;-webkit-user-select:none;overflow-x:hidden}
+h1{margin:0;font-size:clamp(22px,6vw,32px);font-weight:800;letter-spacing:.14em;color:var(--title);cursor:pointer;text-shadow:0 2px 12px #0006}
+/* 背景（bg.css の #bg）より手前に出す */
+h1,.pane,#res,#st{position:relative;z-index:1}
+.pane{display:flex;flex-direction:column;align-items:center;gap:14px}
+.pane[hidden]{display:none}
+/* 0円のとき、遊びの画面をぶるぶるゆらす（core.js の shake） */
 .pane.shake{animation:shake .5s}
 @keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+/* 「回す」「ふる」ボタン（遊んでいる最中は disabled で灰色） */
+.btn{font:inherit;font-weight:800;letter-spacing:.2em;color:var(--btn-text);background:var(--btn);border:2px solid var(--gold);border-radius:30px;padding:10px 34px;font-size:18px;cursor:pointer;box-shadow:var(--shadow-btn)}
+.btn:disabled{filter:grayscale(.8) brightness(.8);cursor:default}
+
+/* ===== 上のメニュー（ホームへ・あたり表・音 と、6つの遊びの切り替え） ===== */
+#bar{position:fixed;top:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;padding:8px 10px 0;z-index:5}
+#bar .row1{display:flex;gap:8px;align-items:center;justify-content:space-between;width:min(94vw,420px)}
+.dock,.pill{background:#0c0c10d9;border:1.5px solid var(--gold);color:var(--gold);box-shadow:var(--shadow-pill)}
+body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper-93);border:var(--line);color:var(--c-outline)}
+.pill{font:inherit;font-size:14px;border-radius:var(--radius-pill);padding:7px 14px;text-decoration:none;cursor:pointer;line-height:1.2}
+#mute.off{opacity:.45;text-decoration:line-through}
+/* 切り替えボタンの並び .seg。色のついた枠（::before）が選んだボタンへすべって動く
+   （1列に並べる一般のルール。カジノ用の #thseg では --n=ボタンの数, --i=何番目か を使う） */
+.seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);border-radius:var(--radius-pill);padding:3px;--i:0}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:var(--radius-pill);background:var(--btn);
+  box-shadow:0 2px 6px #0006;transform:translateX(calc(var(--i)*100%));transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.seg button{position:relative;font:inherit;font-size:14px;background:none;border:0;color:inherit;padding:7px 12px;border-radius:var(--radius-pill);cursor:pointer;
+  display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap;transition:color .25s}
+.seg button.on{color:var(--btn-text)}
+.seg .ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0003;font-size:12px}
+/* 6つの遊びのメニュー #seg は 3列×2段。枠の位置は core.js の setMode が --col（列）と --row（段）で決める */
+#seg{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;width:min(94vw,400px);border-radius:24px;overflow:visible}
+#seg::before{width:calc((100% - 6px)/3);height:calc((100% - 6px)/2);bottom:auto;border-radius:19px;transform:translate(calc(var(--col,0)*100%),calc(var(--row,0)*100%))}
+#seg button{font-size:14px;padding:10px 2px;border-radius:19px;gap:4px}
+
+/* ===== ① ルーレット ===== */
+/* 盤の大きさ：画面の幅の78%、380px、画面の高さの44% のうちいちばん小さいもの。--r は電球を並べる半径 */
+.stage{position:relative;width:min(78vw,380px,44dvh);aspect-ratio:1;--r:calc(min(78vw,380px,44dvh)/2 - 7px)}
 .rim{position:absolute;inset:0;border-radius:50%;background:var(--rim);box-shadow:0 14px 40px #000a}
 #wheel{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%;box-shadow:0 0 0 3px #0008,0 0 0 5px var(--gold)}
-.b{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:radial-gradient(#fff,#f1dca0);box-shadow:0 0 6px #fff8}
-.stage.spin .b{animation:tw .5s infinite alternate}.stage.spin .b:nth-child(even){animation-delay:.25s}
+/* まわりの電球（回っているあいだ点滅） */
+.b{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:radial-gradient(#fff,var(--c-gold-light));box-shadow:0 0 6px #fff8}
+.stage.spin .b{animation:tw .5s infinite alternate}
+.stage.spin .b:nth-child(even){animation-delay:.25s}
 @keyframes tw{to{opacity:.35}}
+/* 針（三角形） */
 .ptr{position:absolute;left:50%;top:-6px;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:40px solid #c0283a;
   filter:drop-shadow(0 3px 3px #000a);transform-origin:50% 0;transition:transform .09s;z-index:3}
+/* 真ん中の「回す」ボタン（丸） */
 #go{position:absolute;left:50%;top:50%;width:25%;aspect-ratio:1;margin:-12.5% 0 0 -12.5%;border-radius:50%;padding:0;font-size:clamp(14px,4vw,18px);letter-spacing:.05em;z-index:4}
-/* スロット */
-#reels{display:flex;gap:10px;padding:12px;border-radius:16px;background:var(--rim);box-shadow:0 10px 30px #0008}
-.reel{width:100%;aspect-ratio:3/4;display:grid;place-items:center;font-size:clamp(38px,12vw,56px);font-weight:800;background:var(--panel);color:var(--sym);border-radius:8px;box-shadow:inset 0 0 14px #000a}
-/* カード */
+
+/* ===== ② スロット ===== */
+#reels{display:flex;gap:10px;padding:12px;border-radius:var(--radius-l);background:var(--rim);box-shadow:0 10px 30px #0008}
+.rw{display:flex;flex-direction:column;gap:8px;align-items:center;width:min(23vw,96px)}   /* リール1つと止めるボタンの組 */
+.reel{width:100%;aspect-ratio:3/4;display:grid;place-items:center;font-size:clamp(38px,12vw,56px);font-weight:800;background:var(--panel);color:var(--symbol);border-radius:8px;box-shadow:inset 0 0 14px #000a}
+.sb{font:inherit;font-weight:800;font-size:15px;width:100%;padding:7px 0;color:var(--btn-text);background:var(--btn);border:2px solid var(--gold);border-radius:var(--radius-m);cursor:pointer;box-shadow:var(--shadow-small)}
+.sb:disabled{filter:grayscale(.8) brightness(.8);cursor:default}
+/* リーチ：最後のリールが光ってふくらむ */
+.reel.reach{animation:reach .45s infinite alternate;box-shadow:0 0 18px 5px #ffd34d,inset 0 0 14px #000a}
+@keyframes reach{to{transform:scale(1.08)}}
+
+/* ===== ③ カード（.in が裏返る。.back=裏, .front=表） ===== */
 #cards{display:flex;gap:14px}
 .card{perspective:800px;width:min(24vw,108px);aspect-ratio:2/3;cursor:pointer}
 .in{position:relative;width:100%;height:100%;transition:transform .8s;transform-style:preserve-3d}
 .card.flip .in{transform:rotateY(180deg)}
-.f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;display:grid;place-items:center;border:2px solid var(--gold);font-weight:800;box-shadow:0 8px 20px #0007}
+.f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--radius-s);display:grid;place-items:center;border:2px solid var(--gold);font-weight:800;box-shadow:var(--shadow-card)}
 .back{background:repeating-linear-gradient(45deg,#0000 0 8px,#ffffff14 8px 9px),var(--rim);color:#fff8;font-size:30px}
-.front{transform:rotateY(180deg);background:var(--panel);color:var(--sym);font-size:clamp(17px,5vw,22px);text-align:center}
-.front.gold{background:linear-gradient(145deg,#f1dca0,#b8923f);color:#2a1c00}
-#res{min-height:1.5em;font-size:clamp(22px,6.4vw,32px);font-weight:800;color:var(--ttl);text-align:center;padding:0 10px;letter-spacing:.06em}
-#res.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(.3);opacity:0}}
+.front{transform:rotateY(180deg);background:var(--panel);color:var(--symbol);font-size:clamp(17px,5vw,22px);text-align:center}
+.front.gold{background:linear-gradient(145deg,var(--c-gold-light),var(--c-gold-dark));color:var(--c-gold-text)}   /* 大賞のカード */
+
+/* ===== ④ ガラポン（絵は roulette2.html の SVG） ===== */
+.garawrap{position:relative;width:min(68vw,270px,30dvh);aspect-ratio:260/320}
+.garawrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.garawrap svg *{stroke:var(--c-outline);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.garawrap svg .ns{stroke:none}   /* ns = 線なし */
+#drum{transform-origin:130px 120px}
+#drum.turn{animation:spinz .7s linear infinite}
+@keyframes spinz{to{transform:rotate(360deg)}}
+/* 出てくる玉（drop=転がり出る, tease=金の玉が出かけて戻る） */
+.ball{position:absolute;left:19%;top:70%;width:15%;aspect-ratio:1;margin-left:-7.5%;border-radius:50%;border:var(--line-thick);display:grid;place-items:center;font-size:8.5px;line-height:1;white-space:nowrap;padding:0;font-weight:800;color:var(--c-gold-text);opacity:0;z-index:2}
+.ball.drop{animation:drop .9s forwards}
+@keyframes drop{0%{opacity:1;transform:translateY(-40%) scale(.7)}55%{opacity:1;transform:translateY(40%) scale(1)}100%{opacity:1;transform:translateY(80%) scale(2.4)}}
+.ball.tease{animation:tease 1.5s forwards}
+@keyframes tease{0%{opacity:1;transform:translateY(-40%) scale(.7)}50%{opacity:1;transform:translateY(40%) scale(1)}100%{opacity:0;transform:translateY(-40%) scale(.7)}}
+
+/* ===== ⑤ おみくじ ===== */
+.kujibox{position:relative;width:116px;height:200px}
+.kbody{position:absolute;bottom:0;width:100%;height:150px;background:var(--c-wood);border:var(--line-thick);border-radius:var(--radius-s);display:grid;place-items:center;
+  writing-mode:vertical-rl;font-size:22px;font-weight:800;color:var(--c-paper);letter-spacing:.12em;white-space:nowrap;box-shadow:0 8px 16px #0006}   /* 縦書き。字が入りきる大きさ */
+.stick{position:absolute;left:50%;top:6px;width:14px;height:100px;margin-left:-7px;background:#f4e3b8;border:var(--line);border-radius:3px;transition:transform .5s}
+.stick.out{transform:translateY(-30px)}
+.kujibox.shake{animation:kshake .15s infinite alternate}
+@keyframes kshake{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+/* 開いた紙 */
+.slip{width:min(70vw,260px);background:var(--c-paper);color:var(--c-outline);border:var(--line-thick);border-radius:6px;padding:10px;text-align:center;opacity:0;transform:scale(.3);min-height:96px}
+.slip.on{opacity:1;transform:none;transition:.5s cubic-bezier(.3,1.5,.5,1)}
+.fo{font-size:38px;font-weight:800;color:var(--c-red)}   /* 運勢 */
+.fy{font-size:24px;font-weight:800}                       /* 金額 */
+
+/* ===== ⑥ チンチロ（どんぶりに3つのサイコロ） ===== */
+#bowl{position:relative;display:flex;gap:12px;justify-content:center;align-items:center;width:min(78vw,300px);padding:34px 18px 44px;
+  background:radial-gradient(ellipse at 50% 20%,#fff,#dfe7f5);border:4px solid var(--c-navy);border-radius:14px 14px 150px 150px;box-shadow:inset 0 -14px 0 #1f3a5f22,0 10px 18px #0006}
+#bowl::after{content:"";position:absolute;left:20%;right:20%;bottom:12px;height:8px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--c-navy) 0 10px,transparent 10px 20px);opacity:.5}
+/* サイコロ1つ：3×3 のマスに点（i）を置く。.on の点だけ色がつく */
+.d{width:62px;height:62px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:3px;padding:9px;background:var(--c-paper);border:var(--line-thick);border-radius:var(--radius-m)}
+.d i{border-radius:50%}
+.d i.on{background:var(--c-navy)}
+.d.one i.on{background:#e4574b;transform:scale(1.5)}   /* 1の目は赤く大きく */
+.d.roll{animation:droll .3s linear infinite}
+@keyframes droll{to{transform:rotate(360deg) scale(1.12)}}
+
+/* ===== 結果・回数・あたり表・保存 ===== */
+#res{min-height:1.5em;font-size:clamp(22px,6.4vw,32px);font-weight:800;color:var(--title);text-align:center;padding:0 10px;letter-spacing:.06em}
+#res.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
 #st,#hint{font-size:14px;opacity:.85}
-#cf{position:fixed;inset:0;pointer-events:none;z-index:9}
-h1,.pane,#res,#st{position:relative;z-index:1}
-/* お正月テーマ：共通背景の上でも読める「ふせん」風の表示 */
-body[data-theme=wa]{font-family:"Yomogi","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
-body[data-theme=wa] h1,body[data-theme=wa] #res,body[data-theme=wa] #st,body[data-theme=wa] #hint{background:#fff8eacc;border:2.5px solid #3a2a20;border-radius:16px;padding:2px 16px}
-body[data-theme=wa] #res:empty,body[data-theme=wa] #st:empty,body[data-theme=wa] #hint:empty{visibility:hidden}
-body[data-theme=wa] #wheel{box-shadow:0 0 0 3px #3a2a20}
-/* ===== 上の切り替え画面 ===== */
-#bar{top:0;padding:8px 10px 0;flex-direction:column;align-items:center;gap:8px;flex-wrap:nowrap}
-#bar .row1{display:flex;gap:8px;align-items:center;justify-content:center;width:100%}
-.dock,.pill{background:#0c0c10d9;border:1.5px solid var(--gold);color:var(--gold);box-shadow:0 3px 10px #0005}
-body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:#fff8eaee;border:2.5px solid #3a2a20;color:#3a2a20}
-.pill{font:inherit;font-size:14px;border-radius:999px;padding:7px 14px;text-decoration:none;cursor:pointer;line-height:1.2}
-.seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);border-radius:999px;padding:3px;--i:0}
-.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:999px;background:var(--btn);
-  box-shadow:0 2px 6px #0006;transform:translateX(calc(var(--i)*100%));transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
-.seg button{position:relative;font:inherit;font-size:14px;background:none;border:0;color:inherit;padding:7px 12px;border-radius:999px;cursor:pointer;
-  display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap;transition:color .25s}
-.seg button.on{color:var(--btnt)}
-.seg .ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0003;font-size:12px}
-#seg{width:min(94vw,420px)}#seg button{font-size:15px;padding:9px 4px}
-#mute.off{opacity:.45;text-decoration:line-through}
-/* ===== スロットの止めるボタン・リーチ ===== */
-.rw{display:flex;flex-direction:column;gap:8px;align-items:center;width:min(23vw,96px)}
-.sb{font:inherit;font-weight:800;font-size:15px;width:100%;padding:7px 0;color:var(--btnt);background:var(--btn);border:2px solid var(--gold);border-radius:14px;cursor:pointer;box-shadow:0 3px 8px #0006}
-.sb:disabled{filter:grayscale(.8) brightness(.8);cursor:default}
-.reel.reach{animation:reach .45s infinite alternate;box-shadow:0 0 18px 5px #ffd34d,inset 0 0 14px #000a}
-@keyframes reach{to{transform:scale(1.08)}}
-/* ===== あたり表 ===== */
-#pay{position:relative;z-index:1;font-size:14px;border-radius:14px;padding:8px 14px;width:min(92vw,420px);background:#0c0c10cc;border:1px solid var(--gold);color:var(--ink);line-height:1.5}
+#save{position:relative;z-index:1}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:9}   /* 紙吹雪のキャンバス */
+/* あたり表：ふだんは隠れていて、「あたり表」ボタンで下から出る */
+#pay{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:30;display:none;max-height:62dvh;overflow:auto;
+  font-size:14px;border-radius:var(--radius-m);padding:8px 14px;width:min(92vw,420px);background:#0c0c10cc;border:1px solid var(--gold);color:var(--ink);line-height:1.5}
+#pay.on{display:block}
 #pay table{border-collapse:collapse;width:100%;margin-top:4px}
 #pay td{padding:4px 6px;border-bottom:1px dashed #8886;vertical-align:middle}
 #pay td:last-child{text-align:right;font-weight:800;white-space:nowrap}
 #pay small{opacity:.75}
-body[data-theme=wa] #pay{background:#fff8eaee;border:2.5px solid #3a2a20}
-/* ===== お正月：福引き所（紅白幕つきの舞台） ===== */
-body[data-theme=wa] .pane{padding:32px 18px 22px;border:3px solid #3a2a20;border-radius:26px;
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--c-outline);margin-right:3px;vertical-align:-1px}   /* ガラポンの玉の色見本 */
+/* 合言葉の入力欄 */
+#pw{position:fixed;inset:0;z-index:40;background:#0008;display:grid;place-items:center}
+#pw[hidden]{display:none}
+#pw>div{background:var(--c-paper);color:var(--c-outline);border:var(--line-thick);border-radius:var(--radius-l);padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
+#pwin{font:inherit;font-size:18px;padding:6px 10px;border:2px solid var(--c-outline);border-radius:var(--radius-s);width:200px;text-align:center}
+#pw .row{display:flex;gap:8px}
+
+/* ===== お正月テーマ：共通背景の上でも読める「ふせん」風の表示と、紅白幕つきの舞台 ===== */
+body[data-theme=wa]{font-family:"Yomogi","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+body[data-theme=wa] h1,body[data-theme=wa] #res,body[data-theme=wa] #st,body[data-theme=wa] #hint{background:var(--c-paper-80);border:var(--line);border-radius:var(--radius-l);padding:2px 16px}
+body[data-theme=wa] #res:empty,body[data-theme=wa] #st:empty,body[data-theme=wa] #hint:empty{visibility:hidden}   /* 空のふせんは見せない */
+body[data-theme=wa] #wheel{box-shadow:0 0 0 3px var(--c-outline)}
+body[data-theme=wa] #pay{background:var(--c-paper-93);border:var(--line)}
+/* 舞台（遊びの画面）：二重の枠と影 */
+body[data-theme=wa] .pane{min-height:min(52dvh,430px);justify-content:center;padding:32px 18px 22px;border:var(--line-thick);border-radius:var(--radius-stage);
   background:radial-gradient(circle at 50% 38%,#fffdf5f2,#fbf0d8f2 75%),repeating-radial-gradient(circle at 50% 120%,transparent 0 22px,#b3202a14 22px 24px);
-  box-shadow:0 0 0 5px #fff8ea,0 0 0 8px #b3202a,0 16px 34px #0007}
-body[data-theme=wa] .pane::before{content:"";position:absolute;left:-10px;right:-10px;top:-16px;height:28px;border:3px solid #3a2a20;border-radius:10px;
-  background:repeating-linear-gradient(90deg,#b3202a 0 32px,#fff8ea 32px 64px);box-shadow:0 4px 8px #0005}
+  box-shadow:0 0 0 5px var(--c-paper),0 0 0 8px var(--c-red),0 16px 34px #0007}
+/* 舞台の上の紅白幕 */
+body[data-theme=wa] .pane::before{content:"";position:absolute;left:-10px;right:-10px;top:-16px;height:28px;border:var(--line-thick);border-radius:var(--radius-s);
+  background:repeating-linear-gradient(90deg,var(--c-red) 0 32px,var(--c-paper) 32px 64px);box-shadow:0 4px 8px #0005}
+/* 舞台の背景の絵を入れる場所（絵はこのファイルのいちばん下） */
+body[data-theme=wa] .pane::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:23px;background-size:cover;background-position:center bottom;background-repeat:no-repeat;pointer-events:none}
+/* ルーレットの後ろの光 */
 body[data-theme=wa] .stage::after{content:"";position:absolute;inset:-12%;z-index:-1;background:radial-gradient(circle,#ffe9a8bb,transparent 66%)}
-#bar .row1{justify-content:space-between;width:min(94vw,420px)}
-/* ===== 修正：あたり表は開閉式、下に余白、小さいスマホ対応 ===== */
-body{padding-bottom:150px}
-#pay{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:30;display:none;max-height:62dvh;overflow:auto}
-#pay.on{display:block}
-.stage{width:min(78vw,380px,44dvh);--r:calc(min(78vw,380px,44dvh)/2 - 7px)}
-#save{position:relative;z-index:1}
-#seg button{font-size:13px;gap:4px;padding:9px 2px}
-@media (max-width:370px){h1{font-size:20px}body[data-theme=wa] .pane{padding:28px 12px 18px}}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #3a2a20;margin-right:3px;vertical-align:-1px}
-/* ===== 確定モード（虹色に光る） ===== */
+
+/* ===== 確定モード（合言葉「かくてい」。body に kakutei クラスがつく） ===== */
 /* 虹色：色を重ねるだけでなく、下の絵の色そのものを濃くする（くすみ対策） */
 body.kakutei::before{content:"";position:fixed;inset:0;z-index:7;pointer-events:none;backdrop-filter:saturate(2.4) brightness(1.1) contrast(1.05);-webkit-backdrop-filter:saturate(2.4) brightness(1.1) contrast(1.05)}
 body.kakutei::after{content:"";position:fixed;inset:0;z-index:8;pointer-events:none;mix-blend-mode:hard-light;opacity:.55;
@@ -104,56 +198,17 @@ body.kakutei #bg{animation:bgpulse .6s ease-in-out infinite alternate}
 body.kakutei #bg::after{content:"";position:absolute;inset:-60%;pointer-events:none;mix-blend-mode:screen;opacity:.55;
   background:repeating-conic-gradient(from 0deg at 50% 55%,#fff 0 5deg,#0000 5deg 22deg);animation:beam 7s linear infinite}
 @keyframes beam{to{transform:rotate(360deg)}}
-/* 提灯（ぶら下がって揺れる） */
+/* 提灯（ぶら下がって揺れる。揺れる動き sway は bg.css にある） */
 #fest{position:fixed;inset:0;z-index:6;pointer-events:none}
-.lantern{position:absolute;width:44px;height:56px;margin-left:-22px;border-radius:50%/46%;border:3px solid #3a2a20;display:grid;place-items:center;
-  background:radial-gradient(circle at 50% 30%,#ff7a6e,#c4161c 70%);box-shadow:0 0 22px 6px #ff3b30aa;transform-origin:50% -40px;animation:sway 2.4s ease-in-out infinite alternate}
-.lantern::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:60px;background:#3a2a20}
+.lantern{position:absolute;width:44px;height:56px;margin-left:-22px;border-radius:50%/46%;border:var(--line-thick);display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 30%,#ff7a6e,var(--c-red-deep) 70%);box-shadow:0 0 22px 6px #ff3b30aa;transform-origin:50% -40px;animation:sway 2.4s ease-in-out infinite alternate}
+.lantern::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:60px;background:var(--c-outline)}   /* つり下げるひも */
 .lantern span{color:#ffe08a;font-weight:800;font-size:20px;text-shadow:0 0 6px #000a}
+/* タイトルに「確定！」をつけて光らせる */
 body.kakutei h1::after{content:" 確定！";color:#ff2d55}
-body.kakutei h1{animation:glow .5s infinite alternate}@keyframes glow{to{box-shadow:0 0 22px 6px #ffd60a}}
-/* ===== 合言葉の入力欄 ===== */
-#pw{position:fixed;inset:0;z-index:40;background:#0008;display:grid;place-items:center}#pw[hidden]{display:none}
-#pw>div{background:#fff8ea;color:#3a2a20;border:3px solid #3a2a20;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
-#pwin{font:inherit;font-size:18px;padding:6px 10px;border:2px solid #3a2a20;border-radius:10px;width:200px;text-align:center}
-#pw .row{display:flex;gap:8px}
-/* ===== ガラポン ===== */
-.garawrap{position:relative;width:min(68vw,270px,30dvh);aspect-ratio:260/320}
-.garawrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.garawrap svg *{stroke:#3a2a20;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
-.garawrap svg .ns{stroke:none}
-#drum{transform-origin:130px 120px}#drum.turn{animation:spinz .7s linear infinite}@keyframes spinz{to{transform:rotate(360deg)}}
-.ball{position:absolute;left:19%;top:70%;width:15%;aspect-ratio:1;margin-left:-7.5%;border-radius:50%;border:3px solid #3a2a20;display:grid;place-items:center;font-size:8.5px;line-height:1;white-space:nowrap;padding:0;font-weight:800;color:#2a1c00;opacity:0;z-index:2}
-.ball.drop{animation:drop .9s forwards}
-@keyframes drop{0%{opacity:1;transform:translateY(-40%) scale(.7)}55%{opacity:1;transform:translateY(40%) scale(1)}100%{opacity:1;transform:translateY(80%) scale(2.4)}}
-.ball.tease{animation:tease 1.5s forwards}
-@keyframes tease{0%{opacity:1;transform:translateY(-40%) scale(.7)}50%{opacity:1;transform:translateY(40%) scale(1)}100%{opacity:0;transform:translateY(-40%) scale(.7)}}
-/* ===== 切り替え画面：3×2の大きなボタン ===== */
-body{padding-top:158px}
-#seg{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;width:min(94vw,400px);border-radius:24px;overflow:visible}
-#seg::before{width:calc((100% - 6px)/3);height:calc((100% - 6px)/2);bottom:auto;border-radius:19px;transform:translate(calc(var(--col,0)*100%),calc(var(--row,0)*100%))}
-#seg button{font-size:14px;padding:10px 2px;border-radius:19px;gap:4px}
-#seg .ic{display:inline-grid}
-/* ===== おみくじ ===== */
-.kujibox{position:relative;width:120px;height:190px}
-.kbody{position:absolute;bottom:0;width:100%;height:140px;background:#c98a4b;border:3px solid #3a2a20;border-radius:10px;display:grid;place-items:center;
-  writing-mode:vertical-rl;font-size:28px;font-weight:800;color:#fff8ea;letter-spacing:.2em;box-shadow:0 8px 16px #0006}
-.stick{position:absolute;left:50%;top:6px;width:14px;height:100px;margin-left:-7px;background:#f4e3b8;border:2.5px solid #3a2a20;border-radius:3px;transition:transform .5s}
-.stick.out{transform:translateY(-30px)}
-.kujibox.shake{animation:kshake .15s infinite alternate}@keyframes kshake{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
-.slip{width:min(70vw,260px);background:#fff8ea;color:#3a2a20;border:3px solid #3a2a20;border-radius:6px;padding:10px;text-align:center;opacity:0;transform:scale(.3);min-height:96px}
-.slip.on{opacity:1;transform:none;transition:.5s cubic-bezier(.3,1.5,.5,1)}
-.fo{font-size:38px;font-weight:800;color:#b3202a}.fy{font-size:24px;font-weight:800}
-/* ===== チンチロ（どんぶりに3つ） ===== */
-#bowl{position:relative;display:flex;gap:12px;justify-content:center;align-items:center;width:min(78vw,300px);padding:34px 18px 44px;
-  background:radial-gradient(ellipse at 50% 20%,#fff,#dfe7f5);border:4px solid #1f3a5f;border-radius:14px 14px 150px 150px;box-shadow:inset 0 -14px 0 #1f3a5f22,0 10px 18px #0006}
-#bowl::after{content:"";position:absolute;left:20%;right:20%;bottom:12px;height:8px;border-radius:8px;background:repeating-linear-gradient(90deg,#1f3a5f 0 10px,transparent 10px 20px);opacity:.5}
-.d{width:62px;height:62px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:3px;padding:9px;background:#fff8ea;border:3px solid #3a2a20;border-radius:14px}
-.d i{border-radius:50%}.d i.on{background:#1f3a5f}.d.one i.on{background:#e4574b;transform:scale(1.5)}
-.d.roll{animation:droll .3s linear infinite}@keyframes droll{to{transform:rotate(360deg) scale(1.12)}}
-/* おみくじの箱：字が入りきるように */
-.kujibox{width:116px;height:200px}.kbody{height:150px;font-size:22px;letter-spacing:.12em;white-space:nowrap}
-/* ===== 確定演出（斜めの帯が順番に流れる） ===== */
+body.kakutei h1{animation:glow .5s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 22px 6px #ffd60a}}
+/* 確定演出（斜めの帯が順番に流れる。extra.js の showCutin） */
 #ci{position:fixed;inset:0;z-index:35;pointer-events:none;overflow:hidden}
 #ci .dim{position:absolute;inset:0;background:#000;opacity:0;animation:dim 3.2s forwards}
 @keyframes dim{10%{opacity:.7}85%{opacity:.7}100%{opacity:0}}
@@ -164,9 +219,13 @@ body{padding-top:158px}
 #ci .b3{background:linear-gradient(90deg,#ff2d55,#ffd60a,#30d158,#0a84ff,#bf5af2);animation:slide 1s 2s forwards}
 @keyframes slide{0%{opacity:1;transform:rotate(-10deg) translateX(-120%)}20%,75%{opacity:1;transform:rotate(-10deg) translateX(0)}100%{opacity:0;transform:rotate(-10deg) translateX(10%)}}
 
-/* ===== ゲームごとの背景の飾り（お正月テーマ）：絵は SVG をそのまま埋め込んである ===== */
-body[data-theme=wa] .pane{min-height:min(52dvh,430px);justify-content:center}
-body[data-theme=wa] .pane::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:23px;background-size:cover;background-position:center bottom;background-repeat:no-repeat;pointer-events:none}
+/* ===== 小さいスマホ（幅370px以下） ===== */
+@media (max-width:370px){
+  h1{font-size:20px}
+  body[data-theme=wa] .pane{padding:28px 12px 18px}
+}
+
+/* ===== ゲームごとの背景の絵（お正月テーマ）：絵は SVG をそのまま埋め込んである（色は変数にできないのでそのまま） ===== */
 /* おみくじ＝神社（鳥居とおみくじ結び） */
 body[data-theme=wa] #p-kuji::after{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20480%27%3E%3Cg%20stroke%3D%27%233a2a20%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%20opacity%3D%270.55%27%3E%3Crect%20x%3D%2792%27%20y%3D%27215%27%20width%3D%2722%27%20height%3D%27250%27%20fill%3D%27%23c4161c%27%2F%3E%3Crect%20x%3D%27286%27%20y%3D%27215%27%20width%3D%2722%27%20height%3D%27250%27%20fill%3D%27%23c4161c%27%2F%3E%3Crect%20x%3D%27104%27%20y%3D%27262%27%20width%3D%27192%27%20height%3D%2716%27%20fill%3D%27%23c4161c%27%2F%3E%0A%3Cpath%20d%3D%27M52%20185%20Q200%20150%20348%20185%20L338%20214%20Q200%20184%2062%20214Z%27%20fill%3D%27%232a2a2a%27%2F%3E%3Cpath%20d%3D%27M70%20214%20H330%20V232%20H70Z%27%20fill%3D%27%23c4161c%27%2F%3E%0A%3Cpath%20d%3D%27M0%2036%20Q200%2070%20400%2036%27%20fill%3D%27none%27%20stroke-width%3D%275%27%20stroke%3D%27%23c9953c%27%2F%3E%0A%3Cpath%20d%3D%27M40%2052%20l-6%2030%20l12%20-4%20l-4%2026%20M110%2062%20l-6%2030%20l12%20-4%20l-4%2026%20M290%2062%20l-6%2030%20l12%20-4%20l-4%2026%20M360%2052%20l-6%2030%20l12%20-4%20l-4%2026%27%20fill%3D%27%23fff%27%20stroke-width%3D%272.5%27%2F%3E%0A%3Cpath%20d%3D%27M0%20466%20H400%27%20fill%3D%27none%27%20stroke-width%3D%274%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
 /* スロット＝福の文字と小判 */
