@@ -46,6 +46,7 @@ const GAME_LIST = [
   { id: "dice",   name: "チンチロ",     ic: "采", open: "2026-12-26", ready: true  },
   { id: "tako",   name: "凧あげ",       ic: "凧", open: "2026-12-28", ready: false },
   { id: "nenga",  name: "年賀はがき",   ic: "賀", open: "2026-12-30", ready: false },   // 最後の目玉（宝くじのように番号を照らし合わせる）
+  { id: "hatsu",  name: "初夢",         ic: "夢", open: "2027-01-01", ready: false },   // 元日の特別回（一富士二鷹三茄子。3つそろうと大当たり）
 ];
 
 const Release = (function () {

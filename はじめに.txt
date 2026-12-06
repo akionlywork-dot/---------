@@ -57,6 +57,7 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   色 ………………………… 共通の色は bg.css の :root、テーマの色は roulette.css の body[data-theme=…]
   角丸・影 …………………… roulette.css / home.css の :root（--radius-*、--shadow-*）
   遊びの公開日・順番 …… schedule.js の GAME_LIST の open（"2026-12-12" の形）。並び順がメニューの順番
+                              12/10〜12/30 は2日ごとに1つ、最後に 1/1（元日）の特別回「初夢」
   新しい遊びを公開する …… 作り終わったら schedule.js の GAME_LIST の ready を true にする（false の間は「準備中」）
   効果音の大きさ ………… sound.js の SOUNDS の vol（音ごと）と、VOLUME_WOBBLE / PITCH_WOBBLE（毎回のゆらぎ）
   効果音をファイルにする … sounds/ に 名前.mp3 を置く（くわしくは sounds/さがす音の一覧.txt）
