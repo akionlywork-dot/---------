@@ -12,7 +12,8 @@
 <!-- 入り口のページ：ルーレット1つだけ。data-page="top" で roulette.css の「入り口のページ」の見た目になる
      data-title はタイトルの文字（ないときはテーマのタイトル「お年玉 福引き大会」） -->
 <body data-theme="wa" data-page="top" data-title="お年玉ルーレット">
-<!-- 背景と音の準備。ほかの部品より先に動かすので、body のいちばん最初に置く -->
+<!-- 効果音(sound.js)と背景(bg.js)の準備。ほかの部品より先に動かすので、body のいちばん最初に、この順で置く -->
+<script src="sound.js"></script>
 <script src="bg.js"></script>
 <!-- 上の1段：ほかの遊び（ホーム）・あたり表・音 -->
 <div id="bar">

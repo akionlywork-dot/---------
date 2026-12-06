@@ -137,9 +137,9 @@ function showCutin(){
   document.body.appendChild(el);
   setTimeout(() => el.remove(), CUTIN_TIME);
   // 帯が出るタイミングに合わせて音を鳴らす
-  setTimeout(() => { don(); don(.12); }, 100);
-  setTimeout(() => { don(); suzu(.1); }, 1100);
-  setTimeout(() => { chime(); suzu(.4); }, 2000);
+  setTimeout(() => { SE.play("don"); SE.play("don", {when: .12}); }, 100);
+  setTimeout(() => { SE.play("don"); SE.play("suzu", {when: .1}); }, 1100);
+  setTimeout(() => { SE.play("chime"); SE.play("suzu", {when: .4}); }, 2000);
 }
 
 // ============================================================
@@ -214,9 +214,9 @@ function setFestival(on){
     setInterval(() => fireworks(1), FESTIVAL.fireworksEvery),               // 花火を打ち続ける
     setInterval(() => rainFuku(FESTIVAL.fukuCount), FESTIVAL.fukuEvery),     // 「福」「寿」が降り続ける
     setInterval(() => {                                                      // 太鼓のリズム（お祭りが終わっていたら残りは鳴らさない）
-      beep(120, .3, "sine", .12);
-      setTimeout(() => festival && beep(120, .25, "sine", .1), 300);
-      setTimeout(() => festival && beep(170, .2, "sine", .1), 600);
+      SE.play("festDrum", {index: 0});
+      setTimeout(() => festival && SE.play("festDrum", {index: 1}), 300);
+      setTimeout(() => festival && SE.play("festDrum", {index: 2}), 600);
     }, FESTIVAL.drumEvery),
   ]};
 }

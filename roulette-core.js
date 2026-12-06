@@ -225,33 +225,12 @@ function drawWheel(){
 document.fonts.ready.then(drawWheel);   // 文字の形（フォント）が届いたら描き直す
 
 // ============================================================
-// 音（控えめなベル音）
-// 音の装置は bg.js の window.sound が1つだけ持っている（♪ボタンの消音もそこ）
+// 音：効果音はすべて sound.js の SE.play("名前") で鳴らす（音の作り方・ファイルの差し替えは sound.js）
 // ============================================================
-let audioCtx;   // 最初にボタンを押したときに startAudio() で用意する
-
-// 1つの音を鳴らす。freq=高さ(Hz), sec=長さ(秒), type=音色, vol=大きさ, when=何秒後に鳴らすか
-function beep(freq, sec, type = "sine", vol = .07, when = 0){
-  if (sound.muted || !audioCtx) return;
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), t = audioCtx.currentTime + when;
-  osc.type = type;
-  osc.frequency.value = freq;
-  gain.gain.setValueAtTime(vol, t);
-  gain.gain.exponentialRampToValueAtTime(.001, t + sec);   // だんだん小さくする
-  osc.connect(gain).connect(audioCtx.destination);
-  osc.start(t);
-  osc.stop(t + sec);
-}
-const startAudio = () => { audioCtx = sound.getContext(); };   // ブラウザは、タップのあとでないと音を出せない
-const koto  = (freq, when = 0) => { beep(freq, .9, "triangle", .1, when); beep(freq * 2, .4, "sine", .04, when); };   // 琴
-const chime = n => [587, 784, 880, 1175, 1568].slice(0, n || 5).forEach((f, k) => koto(f, k * .1));               // 琴の音を n 個ならべる
-const don   = (when = 0) => { beep(110, .45, "sine", .25, when); beep(68, .55, "sine", .2, when); };                 // 太鼓
-const suzu  = (when = 0) => { beep(3136, .5, "sine", .05, when); beep(4186, .35, "sine", .03, when + .02); };        // 鈴
-const fanfare = () => { don(); chime(); suzu(.5); };                                                               // 大当たり
-const sad     = () => { beep(150, .6, "sine", .16); beep(98, .8, "sine", .14, .25); };                             // はずれ
+const startAudio = () => SE.unlock();   // ブラウザは、タップのあとでないと音を出せない（ふつうは sound.js が自動でやる）
 $("mute").onclick = e => {
-  sound.muted = !sound.muted;
-  e.currentTarget.classList.toggle("off", sound.muted);
+  SE.muted = !SE.muted;
+  e.currentTarget.classList.toggle("off", SE.muted);
 };
 
 // ============================================================
@@ -290,7 +269,7 @@ const FIREWORK = { gap: 380, sparks: 46, life: 70 };   // gap=発射の間かく
 function fireworks(n){
   for (let b = 0; b < n; b++) setTimeout(() => {
     const x = (.15 + Math.random() * .7) * innerWidth, y = (.12 + Math.random() * .28) * innerHeight, c = pickOne(THEMES[theme].conf);
-    beep(170 + Math.random() * 80, .3, "triangle", .1);
+    SE.play("firework");
     for (let k = 0; k < FIREWORK.sparks; k++) {
       const angle = k / FIREWORK.sparks * 6.283, speed = 3 + Math.random() * 4;
       particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, w: 3, h: 3, a: 0, c, l: FIREWORK.life });
@@ -482,7 +461,7 @@ function award(prize, near, nearText, again){
   const yen = yenOf(prize), pane = $("p-" + mode);
   if (prize.t === "もう一回") {
     showMessage("もう一回");
-    chime(2);
+    SE.play("chime", {n: 2});
     setTimeout(again, AGAIN_DELAY);
     return true;
   }
@@ -492,15 +471,15 @@ function award(prize, near, nearText, again){
 
   // 金額に合わせてお祝いする
   if (yen >= CELEBRATE.big.minYen) {
-    showMessage(prize.t + " 獲得"); fanfare(); confetti(CELEBRATE.big.confetti); fireworks(CELEBRATE.big.fireworks); rainFuku(CELEBRATE.big.fuku);
+    showMessage(prize.t + " 獲得"); SE.play("fanfare"); confetti(CELEBRATE.big.confetti); fireworks(CELEBRATE.big.fireworks); rainFuku(CELEBRATE.big.fuku);
   } else if (yen >= CELEBRATE.medium.minYen) {
-    showMessage(prize.t + " 獲得"); fanfare(); confetti(CELEBRATE.medium.confetti); fireworks(CELEBRATE.medium.fireworks); rainFuku(CELEBRATE.medium.fuku);
+    showMessage(prize.t + " 獲得"); SE.play("fanfare"); confetti(CELEBRATE.medium.confetti); fireworks(CELEBRATE.medium.fireworks); rainFuku(CELEBRATE.medium.fuku);
   } else if (yen >= CELEBRATE.small.minYen) {
-    showMessage(prize.t + " 獲得"); chime(3); confetti(CELEBRATE.small.confetti); fireworks(CELEBRATE.small.fireworks);
+    showMessage(prize.t + " 獲得"); SE.play("chime", {n: 3}); confetti(CELEBRATE.small.confetti); fireworks(CELEBRATE.small.fireworks);
   } else if (yen > 0) {
-    showMessage(prize.t); chime(2);
+    showMessage(prize.t); SE.play("chime", {n: 2});
   } else {
-    showMessage("0円 … 残念"); sad(); shake(pane);
+    showMessage("0円 … 残念"); SE.play("sad"); shake(pane);
   }
   if (near) { showMessage(prize.t + " … 惜しい！" + nearText); shake(pane); }
 

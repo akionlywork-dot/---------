@@ -1,17 +1,7 @@
 // ===== bg.js：共通の背景 =====
 // 初日の出と富士山・門松・鏡餅・凧・しめ縄・風鈴・舞う花びら。見た目のCSSは bg.css
-// home.html と roulette2.html が、body のいちばん最初で読み込む（ほかの部品より先に背景と音の準備をするため）
-
-// 音の共通部品：音を鳴らす装置（AudioContext）は1ページに1つだけ作って使い回す。muted=true なら鳴らさない
-// ゲーム側（roulette-core.js）もこれを使い、♪ボタンで muted を切り替える
-window.sound = {
-  muted: false,
-  ctx: null,
-  getContext() {
-    this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
-    return this.ctx;
-  },
-};
+// どのページも、body の最初で sound.js（効果音）→ bg.js（背景）の順に読み込む（ほかの部品より先に準備するため）
+// 鏡餅・風鈴の音は sound.js の SE.play("mochi") / SE.play("furin")
 
 // ( function(){ ... } )() は「その場で1回だけ動かす」書き方。中の変数がほかのファイルとぶつからない
 (function () {
@@ -78,33 +68,14 @@ window.sound = {
     document.body.appendChild(petal);
   }
 
-  // 音の高さが fromHz から toHz へ変わる音を鳴らす。sec=長さ(秒), vol=大きさ, when=何秒後か
-  const sweep = (fromHz, toHz, sec, vol = .12, when = 0) => {
-    if (window.sound.muted) return;
-    try {
-      const ac = window.sound.getContext();
-      const osc = ac.createOscillator(), gain = ac.createGain(), t = ac.currentTime + when;
-      osc.frequency.setValueAtTime(fromHz, t);
-      osc.frequency.exponentialRampToValueAtTime(toHz, t + sec);
-      gain.gain.setValueAtTime(vol, t);
-      gain.gain.exponentialRampToValueAtTime(.001, t + sec);   // だんだん小さくする
-      osc.connect(gain).connect(ac.destination);
-      osc.start(t);
-      osc.stop(t + sec);
-    } catch (e) {}
-  };
-
   // 鏡餅をタップ：ぷるん（boing の動きを最初からやり直す）
   const mochi = bg.querySelector("#mochi");
   mochi.onclick = () => {
     mochi.classList.remove("boing");
     void mochi.getBoundingClientRect();
     mochi.classList.add("boing");
-    sweep(380, 160, .35);
+    SE.play("mochi");
   };
   // 風鈴をタップ：チリン
-  bg.querySelector("#bell").onclick = () => {
-    sweep(2093, 2000, .9, .1);
-    sweep(1568, 1500, 1.1, .08, .12);
-  };
+  bg.querySelector("#bell").onclick = () => SE.play("furin");
 })();

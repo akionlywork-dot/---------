@@ -88,7 +88,7 @@ function spin(){
     const slice = sliceAtPointer(wheelAngle);
     if (slice !== lastSlice) {
       lastSlice = slice;
-      beep(1500, .03, "sine", .04);
+      SE.play("tick");
       $("ptr").style.transform = "rotate(-20deg)";
       setTimeout(() => $("ptr").style.transform = "", TIMING.pointerKick);
     }
@@ -141,7 +141,7 @@ function slot(){
       clearInterval(timers[k]);
       reels[k].textContent = faces[k];
       b.disabled = true;
-      beep(520 + k * 160, .25, "sine", .09);
+      SE.play("reelStop", {index: k});
       left--;
       reels.forEach(r => r.classList.remove("reach"));
       // 残り1つで、止まった2つが同じなら「リーチ！」
@@ -149,7 +149,7 @@ function slot(){
       if (left === 1 && shown[0] === shown[1]) {
         reels.find((r, x) => !stopButtons[x].disabled).classList.add("reach");
         showMessage("リーチ！");
-        beep(880, .4, "triangle", .1);
+        SE.play("reach");
       }
       if (left === 0) {
         clearTimeout(autoStop);
@@ -197,14 +197,14 @@ cards.forEach((card, k) => card.onclick = () => {
     x === bigCard && prize !== big ? big.t                        // 大賞を引いたときは、ほかに大賞を出さない
       : pickOne(table.filter(p => p !== big && p !== prize)).t));
   card.classList.add("flip");
-  beep(700, .3);
+  SE.play("cardFlip");
 
   setTimeout(() => {
     if (award(prize, false, "", () => { resetCards(); setBusy(false); })) return;   // もう一回なら、選び直し
     // 少し待ってから、ほかの2枚もめくって見せる
     setTimeout(() => {
       others.forEach(x => cards[x].classList.add("flip"));
-      beep(500, .4);
+      SE.play("cardOthers");
       $("hint").textContent = isKakutei() ? "タップでもう一度" : "別のカードなら…　タップでもう一度";
       cardDone = true;
       setBusy(false);
@@ -236,7 +236,7 @@ function gara(){
   const drum = $("drum"), ball = $("ball");
   ball.className = "ball";
   drum.classList.add("turn");
-  const rattle = setInterval(() => beep(300 + Math.random() * 500, .05, "square", .04), TIMING.garaRattle);   // ガラガラ音
+  const rattle = setInterval(() => SE.play("garaRattle"), TIMING.garaRattle);   // ガラガラ音
 
   setTimeout(() => {
     clearInterval(rattle);
@@ -246,7 +246,7 @@ function gara(){
       ball.style.background = ballColor(prize.t);
       ball.textContent = "";
       ball.className = "ball drop";
-      suzu();
+      SE.play("suzu");
       setTimeout(() => {
         ball.textContent = prize.t;
         fitBallText(ball);
@@ -256,7 +256,7 @@ function gara(){
     if (near) {   // 惜しいときは、金の玉が出かけて戻ってから
       ball.style.background = ballColor(big.t);
       ball.className = "ball tease";
-      beep(880, .4, "triangle", .1);
+      SE.play("reach");
       setTimeout(dropBall, TIMING.garaTease);
     } else dropBall();
   }, TIMING.garaTurn);
@@ -272,13 +272,13 @@ function kuji(){
   const table = GAMES.kuji.table, prize = table[drawPrize(table)], big = topPrize(table), box = $("kbox");
   const near = !isKakutei() && yenOf(prize) > 0 && yenOf(prize) < 1000 && Math.random() < NEAR_RATE.kuji;
   box.classList.add("shake");
-  const rattle = setInterval(() => beep(200 + Math.random() * 200, .05, "square", .05), TIMING.kujiRattle);   // カラカラ音
+  const rattle = setInterval(() => SE.play("kujiRattle"), TIMING.kujiRattle);   // カラカラ音
 
   setTimeout(() => {
     clearInterval(rattle);
     box.classList.remove("shake");
     $("kstick").classList.add("out");   // 棒が出る
-    suzu();
+    SE.play("suzu");
     setTimeout(() => {
       // 紙を開く
       $("kslip").innerHTML = `<div class="fo">${prize.f}</div><div class="fy">${prize.t === "もう一回" ? "" : prize.t}</div><small>${prize.m}</small>`;
@@ -346,7 +346,7 @@ function dice(){
   // 3つとも転がす（チリンチリン）
   const timers = diceEls.map(d => {
     d.classList.add("roll");
-    return setInterval(() => { showFace(d, rollDie(6)); beep(1800 + Math.random() * 1200, .03, "sine", .05); }, TIMING.diceTick);
+    return setInterval(() => { showFace(d, rollDie(6)); SE.play("diceRoll"); }, TIMING.diceTick);
   });
   // 1つずつ止める
   const stopAt = near ? TIMING.diceStopNear : TIMING.diceStop;
@@ -354,7 +354,7 @@ function dice(){
     clearInterval(timers[k]);
     d.classList.remove("roll");
     showFace(d, faces[k]);
-    suzu();
+    SE.play("suzu");
   }, stopAt[k]));
   // 全部止まったら役の名前、そのあと結果
   setTimeout(() => {
