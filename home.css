@@ -1,5 +1,5 @@
 /* home.css：ホーム画面の見た目（メニュー・お年玉帳）。背景の飾りは bg.css */
-:root{--ink:#3a2a20;--sky1:#8ed0f5;--sky2:#e8f6ff}
+:root{--ink:#3a2a20}
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;color:var(--ink);overflow-x:hidden;
   font-family:"Yomogi","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;user-select:none;-webkit-user-select:none;

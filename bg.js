@@ -5,8 +5,6 @@
   const sky = h >= 5 && h < 7 ? ["#7f86d8", "#f8b595", 112] : h >= 7 && h < 16 ? ["#8ed0f5", "#e8f6ff", -10]
             : h >= 16 && h < 18 ? ["#7a68c8", "#f6a56b", 100] : ["#14213d", "#2b3a67", 0];
   const night = !(h >= 5 && h < 18);
-
-
   const kado = `<rect x="22" y="228" width="12" height="46" fill="#7fbf7a" transform="rotate(-3 28 250)"/><rect x="37" y="214" width="12" height="60" fill="#6aa56b"/><rect x="52" y="236" width="12" height="38" fill="#8acb86" transform="rotate(4 58 255)"/>
     <path d="M20 232 L8 214 M30 226 L22 200 M48 214 L56 192 M62 238 L78 222" stroke="#2e6b3a" fill="none"/><rect x="16" y="268" width="54" height="14" rx="4" fill="#d9a441"/>`;
   const bg = document.createElement("div");

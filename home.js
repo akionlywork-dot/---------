@@ -1,7 +1,7 @@
 // ===== home.js：ホーム画面 =====
 // お年玉帳（ゲーム側が保存した記録を読む）と、帳面の開閉。背景の飾りは bg.js
 
-const $=id=>document.getElementById(id), R=(a,b)=>a+Math.random()*(b-a);
+const $=id=>document.getElementById(id);
 // ---------- お年玉帳（ルーレット側が保存した記録を読む） ----------
 const MN={wheel:"ルーレット",slot:"スロット",card:"カード",gara:"ガラポン",kuji:"おみくじ",dice:"チンチロ"};
 const load=()=>{ try{ return JSON.parse(localStorage.getItem("otoshidama")||"[]"); }catch(e){ return []; } };
