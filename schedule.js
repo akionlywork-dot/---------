@@ -1,4 +1,4 @@
-// ===== schedule.js：遊びの公開日（解放のしくみ） =====
+// ===== schedule.js：サイトの設定と、遊びの公開日（解放のしくみ）・来場スタンプ =====
 // 遊びは1つずつ、決まった日に「解放」される（その日の0時から遊べる）。日付はスマホの時計で判定する。
 // どのページも sound.js → bg.js → schedule.js の順で、body の最初のほうで読み込む。
 //
@@ -11,6 +11,28 @@
 //   id=遊びの名前（roulette2.html?m=〇〇 の 〇〇）, name=画面に出す名前, ic=アイコンの1文字
 //   open=解放する日（"年-月-日"。null は最初から遊べる）, ready=作り終わったか（false なら日付が来ても「準備中」）
 // ============================================================
+// ============================================================
+// サイトの設定（シェアや OGP で使う）
+// ============================================================
+// SITE_URL：公開したページのURL（例 "https://〇〇.github.io/お子図解/"）。空なら、今開いているページのフォルダを使う
+const SITE_URL = "";
+const SITE_NAME = "お年玉ひろば";
+const CATCH_COPY = "君の手でお年玉をつかみ取れ";
+const HASHTAG = "お年玉ひろば";
+const siteUrl = () => SITE_URL || new URL("./", location.href).href;   // シェアにつけるURL
+// X（旧Twitter）の投稿画面へのリンクを作る
+const shareLink = text => "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(siteUrl());
+
+// 来場スタンプ：この期間に来た日に、ハンコを押す（どのページを開いても押される）
+const STAMP_FROM = "2026-12-10";
+const STAMP_TO = "2026-12-30";
+const STAMP_KEY = "otoshidama-stamps";      // 保存する場所の名前。中身は ["2026-12-10", …]
+const STAMP_TITLES = [                       // たまった数でもらえる称号（少ない順）
+  { count: 7,  title: "福の見習い" },
+  { count: 14, title: "福の達人" },
+  { count: 21, title: "皆勤賞・お年玉マスター" },
+];
+
 const GAME_LIST = [
   { id: "wheel",  name: "ルーレット",   ic: "福", open: null,         ready: true  },   // 12/10 サイト公開
   { id: "slot",   name: "スロット",     ic: "籤", open: "2026-12-12", ready: true  },
@@ -81,20 +103,40 @@ const Release = (function () {
     const g = GAME_LIST.find(x => !isOpen(x.id) && daysUntil(x.id) > 0);
     return g ? g.id : null;
   }
-  // 遊びを開くURL（ルーレットは入り口のページ）
-  const href = id => id === "wheel" ? "index.html" : "roulette2.html?m=" + id;
+  // 遊びを開くURL
+  const href = id => "roulette2.html?m=" + id;
 
-  // 遊びの一覧（入り口のページの下に出す）を el の中に作る。here=今いる遊び
-  function renderLineup(el, here){
-    if (!el) return;
-    el.innerHTML = GAME_LIST.map(g => {
-      const inner = `<span class="lu-ic">${isOpen(g.id) ? g.ic : "🔒"}</span><span class="lu-name">${g.name}</span>`;
-      if (isOpen(g.id)) return g.id === here
-        ? `<div class="lu here">${inner}<small>いまここ</small></div>`
-        : `<a class="lu" href="${href(g.id)}">${inner}<small>あそべる</small></a>`;
-      return `<div class="lu locked${g.id === nextId() ? " next" : ""}">${inner}<small>${lockText(g.id)}</small></div>`;
-    }).join("");
+  // 解放されたばかりの遊び（解放日とその次の日）。なければ null
+  function newest(){
+    const g = GAME_LIST.slice().reverse().find(x => x.open && isOpen(x.id) && (today() - dateOf(x.open)) / DAY < 2);
+    return g ? g.id : null;
   }
 
-  return { isOpen, daysUntil, dateText, lockText, nextId, href, renderLineup, find, preview };
+  // ============================================================
+  // 来場スタンプ
+  // ============================================================
+  const key = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;   // 日付 → "2026-12-10"
+  // スタンプを押す日の一覧（STAMP_FROM〜STAMP_TO）
+  function stampDays(){
+    const days = [];
+    for (let d = dateOf(STAMP_FROM); d <= dateOf(STAMP_TO); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) days.push(key(d));
+    return days;
+  }
+  function readStamps(){
+    try { return JSON.parse(localStorage.getItem(STAMP_KEY) || "[]"); } catch (e) { return []; }
+  }
+  // 今日のスタンプを押す（期間の外や、?today= で確認しているときは押さない）
+  function stampToday(){
+    if (fakeToday) return;
+    const today_ = key(today());
+    if (!stampDays().includes(today_)) return;
+    const stamps = readStamps();
+    if (stamps.includes(today_)) return;
+    stamps.push(today_);
+    try { localStorage.setItem(STAMP_KEY, JSON.stringify(stamps)); } catch (e) {}
+  }
+  stampToday();
+
+  return { isOpen, daysUntil, dateText, lockText, nextId, newest, href, find, preview,
+           today, todayKey: () => key(today()), stampDays, readStamps };
 })();

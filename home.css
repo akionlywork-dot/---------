@@ -32,13 +32,13 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 @keyframes wob{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 /* まだ解放されていない遊び（home.js が locked をつける）：うすく・揺らさない。次に解放されるものは赤い枠 */
 .menu a.locked{animation:none;background:#ece3d0;color:#3a2a20aa;border-style:dashed;cursor:default}   /* 箱は不透明のまま（背景が透けない）、中身だけうすく */
-.menu a.locked svg{filter:grayscale(.8);opacity:.45}
+.menu a.locked svg{filter:brightness(0);opacity:.55}   /* シルエット（黒いかげ）にして、なにが来るかはお楽しみ */
 .menu a.next{border-color:var(--c-red)}
 .menu a small{font-size:12px}
 .menu a.next small{color:var(--c-red);font-weight:700}
 
 /* ===== お年玉帳 ===== */
-#book{position:relative;z-index:1;font:inherit;font-size:17px;color:var(--c-outline);background:var(--c-paper);border:var(--line);border-radius:20px;padding:8px 22px;margin:6px 0 24px;cursor:pointer}
+#book{position:relative;z-index:1;font:inherit;font-size:17px;color:var(--c-outline);background:var(--c-paper);border:var(--line);border-radius:20px;padding:8px 22px;margin:6px 0 8px;cursor:pointer}
 /* 画面を暗くして、真ん中に帳面を出す（.on のときだけ見える） */
 #ov{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 #ov.on{display:flex}
@@ -55,5 +55,63 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 #sheet .row{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 14px;background:var(--c-paper);border-top:1px dashed #3a2a2055}
 .row button{font:inherit;border:2px solid var(--c-outline);background:#fff;border-radius:var(--radius-m);padding:5px 14px;cursor:pointer;min-height:var(--tap-min)}
 
+/* ===== キャッチコピーと確率 ===== */
+.catch{position:relative;z-index:1;margin:6px 0 0;font-size:clamp(17px,5vw,21px);color:var(--c-red);text-align:center;letter-spacing:.04em;
+  background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 16px}
+.catch small{display:block;font-size:14px;color:var(--c-outline)}
+
+/* ===== 新着のお知らせ ===== */
+.news{position:relative;z-index:1;margin-top:10px;display:flex;align-items:center;gap:8px;min-height:var(--tap-min);padding:6px 16px;font-size:15px;
+  color:var(--c-paper);background:var(--c-red);border:var(--line);border-radius:999px;text-decoration:none;animation:newsglow 1.2s ease-in-out infinite alternate}
+.news[hidden]{display:none}
+.news b{background:var(--c-gold-light);color:var(--c-red);border-radius:6px;padding:0 6px;font-size:13px}
+@keyframes newsglow{to{box-shadow:0 0 14px 3px #ffd60a}}
+
+/* ===== 下に並ぶ箱（次の解放・挑戦の記録・スタンプ・運勢・遊び方） ===== */
+.box{position:relative;z-index:1;width:min(92vw,400px);margin:8px 0;background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:10px 14px;text-align:center}
+.box[hidden]{display:none}
+.box h2{margin:0 0 4px;font-size:18px;font-weight:400;color:var(--c-red)}
+.box h2 small{font-size:13px;color:var(--c-outline)}
+.box p{margin:4px 0;font-size:14px;line-height:1.6}
+
+/* 次の解放：左にシルエット、右に「？？？」とあと何日 */
+.next{display:flex;align-items:center;gap:12px;text-align:left;border-color:var(--c-red)}
+.next .sil{flex:0 0 72px}
+.next .sil svg{width:72px;height:auto;filter:brightness(0);opacity:.75}
+.next .q{font-size:24px;letter-spacing:.2em;margin:0}
+.next b{color:var(--c-red)}
+
+/* 挑戦の記録 */
+.tries b{font-size:34px;color:var(--c-red);line-height:1.1}
+.bigs{list-style:none;margin:4px 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.bigs li{display:flex;align-items:baseline;gap:4px;font-size:13px;border-top:1px dashed #3a2a2055;padding-top:3px;white-space:nowrap}
+.bigs b{font-size:15px}
+.bigs span{opacity:.75}
+.bigs em{margin-left:auto;font-style:normal;font-weight:700}
+.share{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap-min);padding:6px 22px;border-radius:999px;background:#1a1a1a;color:#fff;
+  text-decoration:none;font-size:16px;border:2px solid var(--c-outline)}
+
+/* 来場スタンプ：7列×3段。押した日は赤いハンコ、今日は枠が赤い */
+.stampgrid{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.stampgrid li{aspect-ratio:1;display:grid;place-items:center;border:1.5px dashed #3a2a2066;border-radius:50%;font-size:11px;color:#3a2a20aa}
+.stampgrid li.today{border:2px solid var(--c-red);color:var(--c-red)}
+.stampgrid li.miss{opacity:.4}
+.stampgrid li.got{border:2px solid var(--c-red);background:radial-gradient(circle,#e4574b 55%,#c4161c);color:var(--c-paper);transform:rotate(-8deg)}
+.stampgrid li.got span::after{content:"福";display:block;font-size:14px;line-height:1}
+.title b{color:var(--c-red)}
+
+/* 今日の運勢 */
+.draw{font:inherit;font-size:17px;min-height:var(--tap-min);padding:6px 26px;border-radius:999px;border:var(--line);background:var(--c-red);color:var(--c-paper);cursor:pointer}
+.slip{border:2px solid var(--c-outline);border-radius:var(--radius-m);padding:8px 12px;background:#fff}
+.slip.pop{animation:slipin .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes slipin{from{transform:scale(.4) rotate(-6deg);opacity:0}}
+.slip .lv{font-size:30px;color:var(--c-red);margin:0;letter-spacing:.2em}
+.slip dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:13px;text-align:left}
+.slip dt{color:var(--c-red)}
+.slip dd{margin:0}
+
+/* 注意書き */
+.notes{position:relative;z-index:1;margin:0 0 24px;font-size:12px;background:var(--c-paper-80);border-radius:8px;padding:2px 10px}
+
 /* 「動きを減らす」設定の人には、メニューを揺らさない */
-@media (prefers-reduced-motion:reduce){.menu a{animation:none}}
+@media (prefers-reduced-motion:reduce){.menu a,.news{animation:none}}

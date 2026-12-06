@@ -235,37 +235,6 @@ body[data-theme=wa] #share{background:#1a1a1a;color:#fff;border-color:var(--c-ou
 .notes{position:relative;z-index:1;margin:0;max-width:min(92vw,380px);font-size:12px;line-height:1.6;text-align:center;
   background:var(--c-paper-80);border-radius:var(--radius-s);padding:4px 10px;color:var(--c-outline)}
 
-/* ===== 入り口のページ（index.html。body に data-page="top"）：挑戦回数が主役 ===== */
-body[data-page=top]{padding-top:64px;gap:8px}                                   /* 上は1段（ほかの遊び・あたり表・音）だけ */
-.catch{position:relative;z-index:1;margin:-4px 0 0;font-size:clamp(17px,5vw,21px);color:var(--c-red);letter-spacing:.06em;
-  background:var(--c-paper);border:var(--line);border-radius:var(--radius-pill);padding:2px 16px}
-/* 挑戦回数と、大当たりの確率・出た回数 */
-#challenge{position:relative;z-index:1;width:min(92vw,360px);background:var(--c-paper);border:var(--line-thick);border-radius:var(--radius-l);
-  padding:8px 14px 10px;box-shadow:0 0 0 4px var(--c-gold-light)}
-#challenge .tries{display:flex;align-items:baseline;justify-content:center;gap:6px;font-size:16px}
-#challenge .tries b{font-size:clamp(36px,11vw,46px);line-height:1.1;color:var(--c-red)}
-#bigs{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
-#bigs li{display:flex;align-items:baseline;gap:4px;font-size:13px;border-top:1px dashed #3a2a2055;padding-top:3px;white-space:nowrap}
-#bigs b{font-size:15px}
-#bigs span{opacity:.75}
-#bigs em{margin-left:auto;font-style:normal;font-weight:700}
-body[data-page=top] .pane{min-height:auto;padding:26px 18px 16px}                /* ルーレットだけなので、舞台を低めに */
-body[data-page=top] .stage{--size:min(74vw,340px,38dvh)}                         /* 盤も少し小さめ（下のシェアまで見えやすく） */
-/* 遊びの一覧（schedule.js の renderLineup が中身を作る）：3列。解放ずみは押せる、まだのものは鍵と日付 */
-.lineup-wrap{position:relative;z-index:1;width:min(92vw,360px);background:var(--c-paper);border:var(--line-thick);border-radius:var(--radius-l);padding:8px 10px 10px}
-.lineup-wrap h2{margin:0 0 6px;font-size:17px;font-weight:400;color:var(--c-red);text-align:center}
-.lineup-wrap h2 small{display:block;font-size:12px;color:var(--c-outline)}
-#lineup{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.lu{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-height:var(--tap-min);border:2px solid var(--c-outline);border-radius:var(--radius-m);
-  background:#fff;color:var(--c-outline);text-decoration:none;font-size:13px;white-space:nowrap}
-.lu-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c-red);color:var(--c-paper);font-size:16px}
-.lu small{font-size:11px;opacity:.75}
-.lu.here{background:var(--c-gold-light)}
-.lu.locked{background:#ece3d0;border-style:dashed;opacity:.8}
-.lu.locked .lu-ic{background:#0002;font-size:14px}
-.lu.next{opacity:1;border-color:var(--c-red)}
-.lu.next small{color:var(--c-red);opacity:1;font-weight:700}
-
 /* ===== 小さいスマホ（幅370px以下） ===== */
 @media (max-width:370px){
   h1{font-size:20px}

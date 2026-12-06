@@ -16,7 +16,7 @@
 <!-- 上のメニュー：ホームへ・あたり表・音 ／ 6つの遊びの切り替え（data-m が遊びの名前） -->
 <div id="bar">
   <div class="row1">
-    <a class="pill" href="home.html">‹ ホーム</a>
+    <a class="pill" href="index.html">‹ ホーム</a>
     <!-- カジノの切り替えボタンは一時停止中（デザインのコードは残してある） -->
     <button class="pill" id="paybtn">あたり表</button>
     <button class="pill" id="mute" aria-label="音の切り替え">♪</button>
@@ -80,7 +80,8 @@
 <div id="pay"></div>
 <div id="pw" hidden><div><b>あいことば</b><input id="pwin" autocomplete="off"><div class="row"><button class="pill" id="pwok">ひらく</button><button class="pill" id="pwx">やめる</button></div></div></div><canvas id="cf"></canvas>
 
-<!-- 読み込み順を変えないこと：土台(core) → 6つの遊び(games) → おまけと起動(extra) -->
+<!-- 読み込み順を変えないこと：賞金表(prizes) → 土台(core) → 6つの遊び(games) → おまけと起動(extra) -->
+<script src="prizes.js"></script>
 <script src="roulette-core.js"></script>
 <script src="roulette-games.js"></script>
 <script src="roulette-extra.js"></script>

@@ -3,59 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>お年玉ルーレット｜お年玉ひろば</title>
-<meta name="description" content="君の手でお年玉をつかみ取れ。10000円は1/10000。何回目で出るか挑戦しよう（お金は架空です）">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&family=Yomogi&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="roulette.css">
+<title>お年玉ひろば</title>
+<meta name="description" content="君の手でお年玉をつかみ取れ。10000円は1/10000。12/30まで2日ごとに新しい遊びが解放（お金は架空です）">
+<link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="bg.css">
 </head>
-<!-- 入り口のページ：ルーレット1つだけ。data-page="top" で roulette.css の「入り口のページ」の見た目になる
-     data-title はタイトルの文字（ないときはテーマのタイトル「お年玉 福引き大会」） -->
-<body data-theme="wa" data-page="top" data-title="お年玉ルーレット">
-<!-- 効果音(sound.js)・背景(bg.js)・公開日(schedule.js)の準備。ほかの部品より先に動かすので、body のいちばん最初に、この順で置く -->
+<!-- ホーム画面（サイトを開いたら最初に出るページ） -->
+<body>
+<!-- 効果音(sound.js)・背景(bg.js)・公開日(schedule.js)・賞金表(prizes.js) の準備。ほかの部品より先に、この順で置く -->
 <script src="sound.js"></script>
 <script src="bg.js"></script>
 <script src="schedule.js"></script>
-<!-- 上の1段：ほかの遊び（ホーム）・あたり表・音 -->
-<div id="bar">
-  <div class="row1">
-    <a class="pill" href="home.html">ほかの遊び ›</a>
-    <button class="pill" id="paybtn">あたり表</button>
-    <button class="pill" id="mute" aria-label="音の切り替え">♪</button>
-  </div>
-</div>
-<!-- タイトル（すばやく3回タップすると合言葉の入力欄が出る）とキャッチコピー -->
-<h1 id="ttl"></h1>
-<p class="catch">君の手でお年玉をつかみ取れ</p>
+<script src="prizes.js"></script>
 
-<!-- 挑戦回数（主役）と、大当たりの確率・出た回数。中身は roulette-extra.js の updateShare が書く -->
-<div id="challenge">
-  <div class="tries"><span>これまでの挑戦</span><b id="tries">0</b><span>回</span></div>
-  <ul id="bigs"></ul>
-</div>
+<!-- タイトルとキャッチコピー。確率（id="topOdds"）は home.js が賞金表から書く -->
+<h1>お年玉ひろば</h1>
+<p class="catch">君の手でお年玉をつかみ取れ<small id="topOdds"></small></p>
 
-<!-- ルーレット（遊びはこれだけ） -->
-<section class="pane" id="p-wheel">
-  <div class="stage" id="stage"><div class="rim"></div><canvas id="wheel"></canvas><div class="ptr" id="ptr"></div><button class="btn" id="go">回す</button></div>
+<!-- 新着のお知らせ（解放日とその次の日だけ出る） -->
+<a class="news" id="news" hidden></a>
+
+<!-- 遊びのメニュー（公開する順）。?m= で、どの遊びを開くかを roulette2.html に伝える
+     data-id は schedule.js の GAME_LIST の id。まだ解放されていない遊びは home.js がシルエットにする -->
+<nav class="menu">
+  <a data-id="wheel" href="roulette2.html?m=wheel"><svg viewBox="0 0 90 90"><path d="M26 34 Q45 20 64 34 L74 80 Q45 90 16 80Z" fill="#e4574b"/><path d="M30 34 Q45 44 60 34" fill="none"/><path d="M36 28 Q45 14 54 28" fill="#e4574b"/><text x="45" y="72" text-anchor="middle" font-size="30" fill="#fff" stroke="none" font-family="Yomogi,sans-serif">福</text></svg>福袋ルーレット</a>
+  <a data-id="slot" href="roulette2.html?m=slot"><svg viewBox="0 0 90 90"><rect x="26" y="34" width="38" height="52" rx="4" fill="#c98a4b"/><rect x="36" y="34" width="18" height="6" fill="#5a3a1c"/><rect x="42" y="8" width="6" height="34" rx="2" fill="#f4e3b8" transform="rotate(8 45 25)"/><rect x="42" y="8" width="6" height="9" fill="#e4574b" transform="rotate(8 45 25)"/><text x="45" y="72" text-anchor="middle" font-size="22" fill="#fff8ea" stroke="none" font-family="Yomogi,sans-serif">籤</text></svg>スロット</a>
+  <a data-id="kuji" href="roulette2.html?m=kuji"><svg viewBox="0 0 90 90"><rect x="24" y="8" width="42" height="74" rx="4" fill="#fff8ea"/><path d="M24 24 H66" fill="none"/><text x="45" y="62" text-anchor="middle" font-size="30" fill="#b3202a" stroke="none" font-family="Yomogi,sans-serif">吉</text><path d="M40 8 q5 -8 10 0" fill="none"/></svg>おみくじ</a>
+  <a data-id="kagami" href="roulette2.html?m=kagami"><svg viewBox="0 0 90 90"><rect x="18" y="70" width="54" height="12" rx="3" fill="#d9a441"/><ellipse cx="45" cy="62" rx="27" ry="12" fill="#fff"/><ellipse cx="45" cy="45" rx="19" ry="10" fill="#fff"/><circle cx="45" cy="30" r="9" fill="#f08a24"/><path d="M62 10 l14 14 M58 22 l14 -10" stroke-width="5"/></svg>鏡開き</a>
+  <a data-id="gara" href="roulette2.html?m=gara"><svg viewBox="0 0 90 90"><circle cx="40" cy="38" r="26" fill="#f4c542"/><circle cx="40" cy="38" r="13" fill="#e4574b"/><rect x="31" y="62" width="18" height="14" rx="3" fill="#c98a4b"/><circle cx="40" cy="82" r="6" fill="#9b59b6"/><rect x="64" y="34" width="20" height="8" rx="3" fill="#c98a4b"/></svg>ガラポン</a>
+  <a data-id="mochi" href="roulette2.html?m=mochi"><svg viewBox="0 0 90 90"><path d="M18 52 H72 L66 84 H24Z" fill="#c98a4b"/><ellipse cx="45" cy="52" rx="27" ry="7" fill="#fff"/><rect x="40" y="6" width="8" height="34" rx="3" fill="#c98a4b" transform="rotate(30 44 23)"/><rect x="48" y="2" width="30" height="16" rx="6" fill="#8a5a2b" transform="rotate(30 63 10)"/></svg>餅つき</a>
+  <a data-id="card" href="roulette2.html?m=card"><svg viewBox="0 0 90 90"><rect x="22" y="14" width="46" height="68" rx="5" fill="#f6a6b8" transform="rotate(-6 45 48)"/><path d="M22 14 L45 40 L68 14" fill="#fbc4d0" transform="rotate(-6 45 48)"/><circle cx="45" cy="42" r="7" fill="#e4574b"/><path d="M38 70 q7 8 14 0" fill="none"/></svg>ぽち袋カード</a>
+  <a data-id="daruma" href="roulette2.html?m=daruma"><svg viewBox="0 0 90 90"><rect x="22" y="70" width="46" height="12" rx="3" fill="#6aa56b"/><rect x="22" y="56" width="46" height="12" rx="3" fill="#f4c542"/><rect x="22" y="42" width="46" height="12" rx="3" fill="#3a86ff"/><circle cx="45" cy="24" r="17" fill="#e4574b"/><ellipse cx="45" cy="26" rx="10" ry="8" fill="#fff8ea"/><circle cx="41" cy="25" r="2" fill="#3a2a20"/><circle cx="49" cy="25" r="2" fill="#3a2a20"/></svg>だるま落とし</a>
+  <a data-id="dice" href="roulette2.html?m=dice"><svg viewBox="0 0 90 90"><rect x="16" y="16" width="58" height="58" rx="12" fill="#fff8ea" transform="rotate(-8 45 45)"/><g fill="#b3202a" stroke="none" transform="rotate(-8 45 45)"><circle cx="32" cy="32" r="5"/><circle cx="58" cy="32" r="5"/><circle cx="32" cy="58" r="5"/><circle cx="58" cy="58" r="5"/><circle cx="45" cy="45" r="5"/></g></svg>チンチロ</a>
+  <a data-id="tako" href="roulette2.html?m=tako"><svg viewBox="0 0 90 90"><path d="M45 6 L74 36 L45 72 L16 36Z" fill="#f4c542"/><path d="M45 6 V72 M16 36 H74" fill="none"/><circle cx="45" cy="36" r="8" fill="#e4574b"/><path d="M45 72 q-8 8 0 14" fill="none"/></svg>凧あげ</a>
+  <a data-id="nenga" href="roulette2.html?m=nenga"><svg viewBox="0 0 90 90"><rect x="20" y="8" width="50" height="74" rx="3" fill="#fff8ea" transform="rotate(-5 45 45)"/><rect x="50" y="14" width="14" height="16" fill="#e4574b" transform="rotate(-5 45 45)"/><text x="45" y="62" text-anchor="middle" font-size="28" fill="#b3202a" stroke="none" font-family="Yomogi,sans-serif">賀</text><path d="M28 72 H62" fill="none" stroke-dasharray="3 3"/></svg>年賀はがき</a>
+</nav>
+
+<!-- 次の解放（シルエットで予告） -->
+<section class="box next" id="next" hidden></section>
+
+<!-- 挑戦の記録と、Xでシェア -->
+<section class="box" id="record"></section>
+
+<!-- 来場スタンプカード -->
+<section class="box" id="stamps"></section>
+
+<!-- 今日の運勢（1日1回） -->
+<section class="box" id="fortune"></section>
+
+<!-- 遊び方 -->
+<section class="box howto">
+  <h2>遊び方</h2>
+  <p>遊びをえらんで、ボタンを押すだけ。結果は「あたり表」の確率で決まります（10000円は めったに出ません）。<br>
+  もらった金額はお年玉帳に残ります。12/30 まで、2日ごとに新しい遊びが解放されます。</p>
 </section>
 
-<!-- 結果(res)・回数と合計(st)・シェアと画像で保存 -->
-<div id="res"></div><div id="st"></div>
-<div class="share-row"><a class="pill" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a><button class="pill" id="save" hidden>画像で保存</button></div>
-<!-- 遊びの一覧：2日ごとに1つずつ解放（中身と日付は schedule.js） -->
-<section class="lineup-wrap">
-  <h2>遊びの一覧 <small>12/30 まで、2日ごとに1つずつ解放！</small></h2>
-  <div id="lineup"></div>
-</section>
-<p class="notes">※お金は架空です。本当のお金はもらえません<br>※惜しい演出つき（「惜しい！」は見せ方だけで、確率とは関係ありません）</p>
+<button id="book">お年玉帳をひらく</button>
+<p class="notes">※お金は架空です。本当のお金はもらえません</p>
 
-<!-- あたり表(pay)・合言葉の入力欄(pw)・紙吹雪(cf) -->
-<div id="pay"></div>
-<div id="pw" hidden><div><b>あいことば</b><input id="pwin" autocomplete="off"><div class="row"><button class="pill" id="pwok">ひらく</button><button class="pill" id="pwx">やめる</button></div></div></div><canvas id="cf"></canvas>
+<!-- お年玉帳（ov=暗い幕, sheet=帳面, sum=合計, chart=日ごとのグラフ, list=最近の記録） -->
+<div id="ov"><div id="sheet"><h2>お年玉帳</h2><div id="sum"></div><div id="chart"></div><ul id="list"></ul><div class="row"><button id="clr">ぜんぶ消す</button><button id="cls">とじる</button></div></div></div>
 
-<!-- 読み込み順を変えないこと：土台(core) → 6つの遊び(games) → おまけと起動(extra) -->
-<script src="roulette-core.js"></script>
-<script src="roulette-games.js"></script>
-<script src="roulette-extra.js"></script>
+<script src="fortune.js"></script>
+<script src="home.js"></script>
 </body>
 </html>

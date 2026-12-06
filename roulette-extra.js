@@ -12,11 +12,7 @@ const MODE_MESSAGES = {sure:"確定モード", sweet:"ちょいあまモード",
 const SECRET_TAP = { count: 3, within: 1500 };   // タイトルを 1.5秒以内に 3回タップすると、合言葉の入力欄が出る
 const SAVE_IMAGE = { width: 1080, height: 1350 }; // 保存する画像の大きさ（ピクセル。SNS で見やすい 4:5 の縦長）
 
-// シェア（X）で使う文字
-// SITE_URL：公開したページのURL（例 "https://〇〇.github.io/お子図解/"）。空なら、今開いているページのフォルダを使う
-const SITE_URL = "";
-const CATCH_COPY = "君の手でお年玉をつかみ取れ";
-const HASHTAG = "お年玉ひろば";
+// シェア（X）で使う文字。公開URL（SITE_URL）・キャッチコピー・ハッシュタグは schedule.js にある
 const PLAY_VERB = {wheel:"回して", slot:"回して", card:"めくって", gara:"回して", kuji:"ひいて", dice:"ふって"};   // 「〇回◯◯、」の動詞
 const CUTIN_TIME = 3300;                         // 確定演出（斜めの帯）を出しておく時間（ミリ秒）
 const FESTIVAL = {                               // お祭り（確定モードのあいだ）
@@ -103,7 +99,6 @@ $("save").onclick = saveResultImage;
 // ============================================================
 // X（旧Twitter）でシェア：「〇回回して、10000円は0回でした」の文を作り、投稿画面へのリンクにする
 // ============================================================
-const siteUrl = () => SITE_URL || new URL("./", location.href).href;   // シェアにつけるURL
 
 function shareText(){
   const odds = topOdds();
@@ -113,15 +108,9 @@ function shareText(){
   return `${head}（${odds.t}は${odds.text}）\n${CATCH_COPY}\n#${HASHTAG}`;
 }
 
-// シェアのリンクと、挑戦回数の表示を書きかえる（そのページにあるものだけ）
+// シェアのリンクを書きかえる（shareLink は schedule.js）
 function updateShare(){
-  if ($("share")) $("share").href = "https://x.com/intent/tweet?text=" + encodeURIComponent(shareText()) + "&url=" + encodeURIComponent(siteUrl());
-  if ($("challenge")) {
-    const odds = topOdds(), stats = statsOf();
-    $("tries").textContent = odds.plays;
-    $("bigs").innerHTML = bigPrizeOdds(GAMES[mode].table, "normal").map(x =>
-      `<li><b>${x.t}</b><span>${x.text}</span><em>${stats.hits[x.t] || 0}回</em></li>`).join("");
-  }
+  if ($("share")) $("share").href = shareLink(shareText());
 }
 onChange.push(updateShare);
 $("paybtn").onclick = () => $("pay").classList.toggle("on");   // あたり表を開く／閉じる
@@ -147,7 +136,7 @@ function showCutin(){
 // ============================================================
 // 確率はすべて賞金表（items / GAMES）から自動で計算する（chances / oddsByAmount は roulette-core.js）
 function renderPay(){
-  const symbols = THEMES[theme].sym, game = GAMES[mode], table = game.table, p = chances(table);
+  const symbols = THEMES[theme].sym, game = GAMES[mode], table = game.table, p = chances(table, luckMode);
   const odds = k => `<td class="odds">${oddsText(p[k], !!table[k].oneIn)}</td>`;   // 1行ずつの確率のマス
   const head = (title, first) => `<b>${title}</b><br><small>むずかしさ：${game.level}</small>${luckNote()}`
     + `<table><tr class="th"><td>${first}</td>${first === "金額" ? "" : "<td>金額</td>"}<td class="odds">確率</td></tr>`;
@@ -165,7 +154,7 @@ function renderPay(){
   else if (mode === "kuji") html = head("運勢と金額", "運勢") + table.map((x, k) => `<tr><td>${x.f}</td><td>${x.t === "もう一回" ? "ひき直し" : x.t}</td>${odds(k)}</tr>`).join("") + foot("ひいた運勢の金額がもらえる");
   else if (mode === "gara") html = head("玉の色と金額", "玉") + table.map((x, k) => `<tr><td><span class="dot" style="background:${ballColor(x.t)}"></span></td><td>${x.t}</td>${odds(k)}</tr>`).join("") + foot("出てきた玉の金額がもらえる");
   else {   // ルーレットとカードは、同じ金額をまとめて出す
-    const rows = oddsByAmount(table).map(x => `<tr><td>${x.t}</td><td class="odds">${x.text}</td></tr>`).join("");
+    const rows = oddsByAmount(table, luckMode).map(x => `<tr><td>${x.t}</td><td class="odds">${x.text}</td></tr>`).join("");
     html = head("あたり表", "金額") + rows + foot(mode === "card" ? "3枚から1枚えらぶ。めくった金額がもらえる。「もう一回」はえらび直し" : "針が止まったマスの金額。「もう一回」は自動でもう一度回る");
   }
   $("pay").innerHTML = html;
@@ -253,7 +242,7 @@ function restoreStats(){
   if (playCount) updateStatus();
 }
 restoreStats();
-const params = new URLSearchParams(location.search);   // home.html から ?m=wheel などで来る
+const params = new URLSearchParams(location.search);   // ホーム（index.html）から ?m=wheel などで来る
 setTheme(params.get("th") || "wa");
 if (params.get("m")) setMode(params.get("m"));
 updateShare();   // シェアのリンクと挑戦回数を、最初に1回書いておく
@@ -265,4 +254,3 @@ document.querySelectorAll("[data-m]").forEach(b => {
   b.querySelector(".ic").textContent = "🔒";
   b.title = Release.lockText(b.dataset.m);
 });
-Release.renderLineup($("lineup"), mode);   // 入り口のページの「遊びの一覧」（ないページでは何もしない）
