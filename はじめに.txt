@@ -1,0 +1,77 @@
+お年玉ひろば ― ファイルの見取り図
+==================================
+
+スマホ向けの自作ゲームサイトです。HTML / CSS / JavaScript だけで動きます（ビルドなし・外部ライブラリなし）。
+VS Code の Live Server で home.html を開いてください。
+
+
+■ ファイルの一覧
+----------------------------------
+【ホーム】
+  home.html          ホーム画面。6つの遊びのメニューと「お年玉帳」
+  home.css           ホーム画面の見た目
+  home.js            お年玉帳を読んで、合計・日ごとのグラフ・最近の記録を出す
+
+【遊ぶ画面】
+  roulette2.html     遊ぶ画面。上のメニューで6つの遊びを切り替える
+  roulette.css       遊ぶ画面の見た目（上から：変数 → 全体 → メニュー → 6つの遊び → 結果 → お正月 → 確定モード → 背景の絵）
+  roulette-core.js   土台：賞金表・決まった数字・状態・盤の絵・音・紙吹雪・抽選・結果の表示
+  roulette-games.js  6つの遊び（ルーレット・スロット・カード・ガラポン・おみくじ・チンチロ）
+  roulette-extra.js  おまけと起動：画像で保存・あたり表・確定演出・合言葉・お祭り・最初の準備
+
+【共通】
+  bg.js              共通の背景（富士山・門松・鏡餅など）と、音の装置 window.sound（消音もここ）
+  bg.css             共通の背景の見た目と、2つのページで使う共通の色（--c-outline など）
+
+  はじめに.txt       このファイル
+
+
+■ 何を変えたいときに、どこを直すか
+----------------------------------
+  金額・当たりやすさ ………… roulette-core.js の items（ルーレット）と GAMES（ほかの遊び）
+                              t=金額、w=当たりやすさ（大きいほど出やすい。0 は見せかけだけで絶対に出ない）
+  待ち時間（演出の長さ） …… roulette-games.js の TIMING（ミリ秒。1000 = 1秒）
+  「惜しい！」の出る割合 …… roulette-games.js の NEAR_RATE（0.6 = 60%。当たる確率は変わらない）
+  お祝いの大きさ …………… roulette-core.js の CELEBRATE（紙吹雪・花火・降る文字の数）
+  ルーレット盤の大きさ …… roulette-core.js の WHEEL
+  確定・ちょいあまの強さ … roulette-core.js の KAKUTEI_WEIGHT と SWEET
+  合言葉 ……………………… roulette-extra.js の PASSWORDS
+  お祭りの花火などの間かく … roulette-extra.js の FESTIVAL
+  色 ………………………… 共通の色は bg.css の :root、テーマの色は roulette.css の body[data-theme=…]
+  角丸・影 …………………… roulette.css / home.css の :root（--radius-*、--shadow-*）
+
+
+■ 1回遊ぶときの流れ（6つの遊びで共通）
+----------------------------------
+  1. startRound()   … ボタンを押せなくし、音を用意し、前の結果を消す（roulette-core.js）
+  2. drawPrize(表)  … 賞金表から1つ選ぶ。結果はここで決まる（roulette-core.js）
+  3. 演出            … 決まった結果に合わせて、回したり、ふったりして見せる（roulette-games.js）
+  4. finishRound()  … 結果を出してお年玉帳に記録。「もう一回」なら少し待って引き直す（roulette-core.js）
+  ※ カードだけは、「もう一回」のとき自動で引き直さずに選び直してもらうので、award() を直接使っている
+
+
+■ 合言葉（タイトルを1.5秒以内に3回タップ → 入力欄）
+----------------------------------
+  かくてい   … 確定モード（いちばん大きい賞金がほぼ必ず出る。虹色・お祭り・斜めの文字の演出）
+              確定モードの結果は、回数や合計に入れない（お年玉帳には ★確定 として残る）
+  ちょいあま … 1000〜5000円が少し出やすくなる
+  ふつう     … もとに戻す
+
+
+■ 守ること（変えると壊れるもの）
+----------------------------------
+  ・JS の読み込み順：roulette-core.js → roulette-games.js → roulette-extra.js
+  ・bg.js は body のいちばん最初に置く（背景と音の装置 window.sound を先に作るため）
+  ・お年玉帳の保存形式：localStorage のキー "otoshidama"
+      中身は [ {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}, … ]（新しい300件まで）
+      キーの名前は roulette-core.js と home.js の BOOK_KEY の2か所にあるので、変えるなら両方
+  ・遊びの名前の一覧 GAME_NAMES も、roulette-core.js と home.js の2か所にある
+  ・カジノテーマ（URL に ?th=casino をつけると出る）は今は使っていないが、あとで使うので消さない
+  ・提灯のゆれ（@keyframes sway）と降ってくる文字（.p）は bg.css にある。roulette 側も使っている
+
+
+■ URL のオプション
+----------------------------------
+  roulette2.html?m=slot     … 最初に開く遊び（wheel / slot / card / gara / kuji / dice）
+  roulette2.html?th=casino  … カジノテーマ
+  知らない名前のときは、ルーレット／お正月テーマになる
