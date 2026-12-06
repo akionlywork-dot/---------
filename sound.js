@@ -100,6 +100,7 @@ window.SE = (function () {
     Object.keys(SOUNDS).forEach(load);
   }
   function load(name){
+    if (!ctx || location.protocol === "file:") return Promise.resolve(false);   // まだ準備前・file:// のときは読まない（覚えもしない）
     if (loading[name]) return loading[name];
     loading[name] = fetch(FILE_DIR + name + FILE_EXT)
       .then(res => res.ok ? res.arrayBuffer() : null)

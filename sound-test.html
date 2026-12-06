@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>効果音の試聴｜お年玉ひろば</title>
+<link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="bg.css">
+<style>
+  /* 試聴ページだけの見た目（色は bg.css の共通の色を使う） */
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;font-family:"Yomogi","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;color:var(--c-outline);background:linear-gradient(#fbf3e2,#efdfbf);min-height:100dvh}
+  h1{margin:0 0 4px;font-size:24px;font-weight:400;color:var(--c-red)}
+  p{margin:4px 0 12px;font-size:14px;line-height:1.6}
+  .panel{background:var(--c-paper);border:2.5px solid var(--c-outline);border-radius:16px;padding:10px 12px;margin-bottom:12px;max-width:560px}
+  .panel label{display:flex;align-items:center;gap:8px;font-size:15px;min-height:var(--tap-min)}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button,.row button{font:inherit;font-size:15px;min-height:var(--tap-min);padding:6px 14px;border:2px solid var(--c-outline);border-radius:999px;background:#fff;cursor:pointer}
+  .seg button.on{background:var(--c-red);color:var(--c-paper)}
+  ul{list-style:none;padding:0;margin:0;max-width:560px}
+  li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #3a2a2055;flex-wrap:wrap}
+  li .name{flex:1 1 180px;font-size:15px}
+  li code{font-size:12px;opacity:.7}
+  li .src{font-size:12px;padding:2px 8px;border-radius:999px;border:1.5px solid var(--c-outline);white-space:nowrap}
+  li .src.file{background:var(--c-gold-light)}
+  .row{display:flex;gap:6px}
+</style>
+</head>
+<body>
+<!-- 効果音のしくみ。ほかのページと同じく、いちばん最初に読み込む -->
+<script src="sound.js"></script>
+
+<h1>効果音の試聴</h1>
+<p>ボタンを押すと鳴ります。sounds/名前.mp3 を置くと「ファイル」で鳴ります（Live Server で開いてください）。<br>
+毎回 高さと大きさが少しずつ変わるので、何回か押して聞いてください。</p>
+
+<div class="panel">
+  <div class="seg" id="mode">
+    <button data-files="1" class="on">ファイル優先（なければ合成音）</button>
+    <button data-files="0">いつも合成音</button>
+  </div>
+  <label>音量 <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"> <span id="volText">80%</span></label>
+  <label><input type="checkbox" id="mute"> 消音（♪ボタンと同じ）</label>
+</div>
+
+<!-- 音の一覧（中身は下のスクリプトで作る） -->
+<ul id="list"></ul>
+
+<script>
+// 音によっては、いろいろな鳴らし方を試せるようにする
+const VARIANTS = {
+  chime:    [["2音", {n: 2}], ["3音", {n: 3}], ["5音", {n: 5}]],
+  reelStop: [["1つ目", {index: 0}], ["2つ目", {index: 1}], ["3つ目", {index: 2}]],
+  festDrum: [["ドン・ドン・カッ", "festPattern"]],
+};
+const REPEAT = { tick: 90, garaRattle: 90, kujiRattle: 110, diceRoll: 90 };   // 連打して鳴る音と、その間かく（ミリ秒）
+
+const list = document.getElementById("list");
+SE.names.forEach(name => {
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="name">${SE.label(name)}<br><code>${name}</code></span><span class="src" id="src-${name}">合成音</span><span class="row"></span>`;
+  const row = li.querySelector(".row");
+  const addButton = (text, onPress) => {
+    const b = document.createElement("button");
+    b.textContent = text;
+    b.onclick = () => { SE.unlock(); onPress(); };
+    row.appendChild(b);
+  };
+  const variants = VARIANTS[name] || [["鳴らす", {}]];
+  variants.forEach(([text, opt]) => addButton(text, () => {
+    if (opt === "festPattern") {   // お祭りの太鼓は、ゲームと同じ間かくで3回
+      SE.play("festDrum", {index: 0}); setTimeout(() => SE.play("festDrum", {index: 1}), 300); setTimeout(() => SE.play("festDrum", {index: 2}), 600);
+    } else SE.play(name, opt);
+  }));
+  if (REPEAT[name]) addButton("連打2秒", () => {   // ゲームと同じ間かくで2秒間
+    const timer = setInterval(() => SE.play(name), REPEAT[name]);
+    setTimeout(() => clearInterval(timer), 2000);
+  });
+  list.appendChild(li);
+});
+
+// ファイルがあるかどうかを表示する（最初のタップのあとで読みこむので、そのあとに調べる）
+function showSources(){
+  SE.names.forEach(name => SE.load(name).then(found => {
+    const el = document.getElementById("src-" + name);
+    el.textContent = found ? "ファイルあり" : "合成音";
+    el.classList.toggle("file", found);
+  }));
+}
+addEventListener("pointerdown", () => setTimeout(showSources, 300), { once: true });
+
+// 切り替え・音量・消音
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  SE.useFiles = b.dataset.files === "1";
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b));
+});
+document.getElementById("vol").oninput = e => {
+  SE.volume = e.target.value;
+  document.getElementById("volText").textContent = Math.round(SE.volume * 100) + "%";
+};
+document.getElementById("mute").onchange = e => { SE.muted = e.target.checked; };
+</script>
+</body>
+</html>
