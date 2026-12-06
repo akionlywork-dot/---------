@@ -22,7 +22,7 @@ window.sound = {
 
   // 時間帯ごとの [空の上の色, 空の下の色, 太陽の高さ]
   const sky = hour >= 5 && hour < 7 ? ["#7f86d8", "#f8b595", 112]      // 朝焼け
-            : hour >= 7 && hour < 16 ? ["#8ed0f5", "#e8f6ff", -10]     // 昼
+            : hour >= 7 && hour < 16 ? ["#8ed0f5", "#e8f6ff", 10]      // 昼（太陽はお年玉帳のボタンに隠れない高さ）
             : hour >= 16 && hour < 18 ? ["#7a68c8", "#f6a56b", 100]    // 夕方
             : ["#14213d", "#2b3a67", 0];                               // 夜
   const night = !(hour >= 5 && hour < 18);
@@ -50,11 +50,13 @@ window.sound = {
       <g id="mochi"><rect x="150" y="262" width="60" height="12" rx="3" fill="#d9a441"/><ellipse cx="180" cy="254" rx="30" ry="13" fill="#fff"/><ellipse cx="180" cy="236" rx="21" ry="11" fill="#fff"/>
         <circle cx="180" cy="221" r="10" fill="#f08a24"/><path d="M180 211 q8 -8 14 -2 q-8 6 -14 2Z" fill="#6aa56b"/></g>
     </g>
-    <g transform="translate(0 230)"><g id="kite" class="sway"><path d="M285 38 L312 70 L285 114 L258 70Z" fill="#f4c542"/><path d="M285 38 V114 M258 70 H312" fill="none"/><circle cx="285" cy="70" r="8" fill="#e4574b"/>
+    <!-- 凧：メニューと重ならないよう、富士山の右の空に置く -->
+    <g transform="translate(0 342)"><g id="kite" class="sway"><path d="M285 38 L312 70 L285 114 L258 70Z" fill="#f4c542"/><path d="M285 38 V114 M258 70 H312" fill="none"/><circle cx="285" cy="70" r="8" fill="#e4574b"/>
       <path d="M285 114 q-10 16 0 28 t0 28 t0 28" fill="none"/><path d="M279 130 l12 0 M279 158 l12 0" fill="none"/></g></g>
     <g id="shime" class="sway slow"><path d="M-5 20 Q180 56 365 20" fill="none" stroke="#c9953c" stroke-width="12" stroke-dasharray="9 3"/>
       <path d="M70 38 l-5 14 l9 -4 l-5 14 M180 46 l-5 14 l9 -4 l-5 14 M290 38 l-5 14 l9 -4 l-5 14" fill="#fff" stroke-width="2"/></g>
-    <g id="bell" class="sway" style="animation-duration:3s"><path d="M120 36 V50" fill="none"/><path d="M108 66 Q108 50 120 50 Q132 50 132 66Z" fill="#9ad0e8"/><circle cx="120" cy="69" r="3" fill="#e4574b"/><path d="M120 72 v12 M114 84 h12" fill="none" stroke="#e4574b"/></g>
+    <!-- 風鈴：しめ縄の右の端に吊るす（タイトルやメニューと重ならないように） -->
+    <g transform="translate(228 -13)"><g id="bell" class="sway" style="animation-duration:3s"><path d="M120 36 V50" fill="none"/><path d="M108 66 Q108 50 120 50 Q132 50 132 66Z" fill="#9ad0e8"/><circle cx="120" cy="69" r="3" fill="#e4574b"/><path d="M120 72 v12 M114 84 h12" fill="none" stroke="#e4574b"/></g></g>
   </svg>`;
   document.body.prepend(bg);
 
