@@ -2,77 +2,182 @@
 // 画像で保存、あたり表の開閉、確定演出（cutin）、あたり表の中身（renderPay）、合言葉、いちばん最後の起動処理。
 // 読み込み順は core → games → extra です（HTMLの下のほうを参照）。
 
-function saveImg(){
-  if(!last) return; const c=document.createElement("canvas"); c.width=600; c.height=800; const g=c.getContext("2d");
-  const gr=g.createLinearGradient(0,0,0,800); gr.addColorStop(0,"#fbf0d8"); gr.addColorStop(1,"#f3d9a6"); g.fillStyle=gr; g.fillRect(0,0,600,800);
-  g.lineWidth=14; g.strokeStyle="#b3202a"; g.strokeRect(24,24,552,752); g.lineWidth=4; g.strokeStyle="#3a2a20"; g.strokeRect(40,40,520,720);
-  const F="'Yomogi','Hiragino Maru Gothic ProN',sans-serif"; g.textAlign="center";
-  g.fillStyle="#b3202a"; g.font="44px "+F; g.fillText("あけまして おめでとう",300,130);
-  g.fillStyle="#3a2a20"; g.font="34px "+F; g.fillText(last.mn+" の けっか",300,230);
-  g.fillStyle="#b3202a"; g.font="bold 120px "+F; g.fillText(last.t,300,420);
-  g.fillStyle="#3a2a20"; g.font="32px "+F; g.fillText(`合計 ${total}円（${spins}回）`,300,520);
-  g.font="26px "+F; g.fillText(new Date().toLocaleDateString("ja-JP"),300,700); g.fillText("お年玉ひろば",300,740);
-  c.toBlob(async b=>{ const f=new File([b],"otoshidama.png",{type:"image/png"});             // スマホなら共有画面、だめなら保存
-    if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); return; }catch(e){} }
-    const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="otoshidama.png"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); });
-}
-$("save").onclick=saveImg;
-$("paybtn").onclick=()=>$("pay").classList.toggle("on");
-$("pay").onclick=()=>$("pay").classList.remove("on");
+// ============================================================
+// 決まった数字
+// ============================================================
+// 合言葉と、それで変わるモード（※変えないこと）
+const PASSWORDS = {"かくてい":"sure", "ちょいあま":"sweet", "ふつう":"normal"};
+const MODE_MESSAGES = {sure:"確定モード", sweet:"ちょいあまモード", normal:"ふつうにもどしました"};
 
-// ---------- 確定演出（ゲームやガチャでおなじみの流れ：警告 → 覚醒 → SSR確定） ----------
-function cutin(){
-  const d=document.createElement("div"); d.id="ci";
-  d.innerHTML='<div class="dim"></div><div class="band b1">WARNING!!</div><div class="band b2">覚醒</div><div class="band b3">SSR 確定！</div>';
-  document.body.appendChild(d); setTimeout(()=>d.remove(),3300);
-  setTimeout(()=>{ don(); don(.12); },100); setTimeout(()=>{ don(); suzu(.1); },1100); setTimeout(()=>{ chime(); suzu(.4); },2000);
-}
+const SECRET_TAP = { count: 3, within: 1500 };   // タイトルを 1.5秒以内に 3回タップすると、合言葉の入力欄が出る
+const SAVE_IMAGE = { width: 600, height: 800 };  // 保存する画像の大きさ（ピクセル）
+const CUTIN_TIME = 3300;                         // 確定演出（斜めの帯）を出しておく時間（ミリ秒）
+const FESTIVAL = {                               // お祭り（確定モードのあいだ）
+  lanterns: 9,                                   // 提灯の数
+  fireworksEvery: 1100,                          // 花火を打つ間かく（ミリ秒）
+  fukuEvery: 1300,                               // 「福」を降らせる間かく
+  fukuCount: 5,                                  // 1回に降らせる数
+  drumEvery: 1200,                               // 太鼓のリズムの間かく
+};
 
-// ---------- あたり表（モードとテーマに合わせて表示） ----------
-function renderPay(){
-  const S=TH[theme].sym, G=GAMES[mode], tb=G.table, lv=`<br><small>むずかしさ：${G.level}</small>`; let h;
-  const real=tb.filter(x=>x.t!=="もう一回"), amounts=[...new Set(real.map(x=>x.t))].sort((a,b)=>parseInt(b)-parseInt(a));
-  if(mode==="slot"){
-    const label=k=>/^t\d$/.test(k)?`${S[+k[1]]} ${S[+k[1]]} ${S[+k[1]]}`:k==="pair"?"同じ絵柄が2つ":k==="again"?"↻ ↻ ↻":"ばらばら";
-    h=`<b>あたり表</b>${lv}<table>${tb.map(x=>`<tr><td>${label(x.k)}</td><td>${x.t}</td></tr>`).join("")}</table>`; }
-  else if(mode==="dice")
-    h=`<b>チンチロの役と金額</b>${lv}<table>${tb.map(x=>`<tr><td>${ROLE[x.role][0]}${ROLE[x.role][1]?`<br><small>${ROLE[x.role][1]}</small>`:""}</td><td>${x.t}</td></tr>`).join("")}</table>`;
-  else if(mode==="kuji") h=`<b>運勢と金額</b>${lv}<br>${real.map(x=>`${x.f} ${x.t}`).join(" ＞ ")}<br><small>「もう一回」が出たら、ひき直し</small>`;
-  else if(mode==="gara") h=`<b>玉の色と金額</b>${lv}<br>${tb.map(x=>`<span class="dot" style="background:${ballColor(x.t)}"></span>${x.t}`).join("　")}<br><small>出てきた玉の金額がもらえる</small>`;
-  else if(mode==="card") h=`<b>あたり表</b>${lv}<br>3枚から1枚えらぶ。めくった金額がもらえる<br>${amounts.join(" ＞ ")}<br><small>「もう一回」が出たら、えらび直し</small>`;
-  else h=`<b>あたり表</b>${lv}<br>${amounts.join(" ＞ ")}<br><small>針が止まったマスの金額。「もう一回」は自動でもう一度回る</small>`;
-  $("pay").innerHTML=h;
-}
+// ============================================================
+// 画像で保存（スマホなら共有画面、だめならダウンロード）
+// ============================================================
+function saveResultImage(){
+  if (!lastResult) return;
+  const { width: W, height: H } = SAVE_IMAGE, cx = W / 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext("2d");
+  // 背景（上から下へ色が変わる）と二重の枠
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#fbf0d8");
+  grad.addColorStop(1, "#f3d9a6");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  g.lineWidth = 14; g.strokeStyle = "#b3202a"; g.strokeRect(24, 24, W - 48, H - 48);
+  g.lineWidth = 4;  g.strokeStyle = "#3a2a20"; g.strokeRect(40, 40, W - 80, H - 80);
+  // 文字
+  const font = "'Yomogi','Hiragino Maru Gothic ProN',sans-serif";
+  g.textAlign = "center";
+  g.fillStyle = "#b3202a"; g.font = "44px " + font;       g.fillText("あけまして おめでとう", cx, 130);
+  g.fillStyle = "#3a2a20"; g.font = "34px " + font;       g.fillText(lastResult.gameName + " の けっか", cx, 230);
+  g.fillStyle = "#b3202a"; g.font = "bold 120px " + font; g.fillText(lastResult.t, cx, 420);
+  g.fillStyle = "#3a2a20"; g.font = "32px " + font;       g.fillText(`合計 ${totalYen}円（${playCount}回）`, cx, 520);
+  g.font = "26px " + font;
+  g.fillText(new Date().toLocaleDateString("ja-JP"), cx, 700);
+  g.fillText("お年玉ひろば", cx, 740);
 
-// ---------- 隠しコマンド：タイトルを1.5秒以内に3回タップ ----------
-let taps=[], mod="normal";
-$("ttl").onclick=()=>{ const n=Date.now(); taps=taps.filter(t=>n-t<1500); taps.push(n);       // タイトル3回タップで合言葉の入力欄
-  if(taps.length>=3){ taps=[]; $("pw").hidden=false; $("pwin").value=""; $("pwin").focus(); } };
-const WORDS={"かくてい":"sure","ちょいあま":"sweet","ふつう":"normal"};
-let fest=null;   // お祭りの提灯とタイマー（確定モードのあいだだけ動く）
-function festival(on){
-  if(fest){ fest.timers.forEach(clearInterval); fest.el.remove(); fest=null; }
-  if(!on) return;
-  const el=document.createElement("div"); el.id="fest";
-  el.innerHTML=Array.from({length:9},(_,k)=>`<div class="lantern" style="left:${5+k*11.2}%;top:${k%2?-12:-34}px;animation-delay:-${(k*.37).toFixed(2)}s"><span>${R(["祭","福","吉","祝"])}</span></div>`).join("");
+  canvas.toBlob(async blob => {
+    const file = new File([blob], "otoshidama.png", {type: "image/png"});
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      try { await navigator.share({files: [file]}); return; } catch (e) {}
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "otoshidama.png";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);   // 使い終わった一時URLを片づける
+  });
+}
+$("save").onclick = saveResultImage;
+$("paybtn").onclick = () => $("pay").classList.toggle("on");   // あたり表を開く／閉じる
+$("pay").onclick = () => $("pay").classList.remove("on");      // あたり表をタップで閉じる
+
+// ============================================================
+// 確定演出（ゲームやガチャでおなじみの流れ：警告 → 覚醒 → SSR確定）。見た目は roulette.css の #ci
+// ============================================================
+function showCutin(){
+  const el = document.createElement("div");
+  el.id = "ci";
+  el.innerHTML = '<div class="dim"></div><div class="band b1">WARNING!!</div><div class="band b2">覚醒</div><div class="band b3">SSR 確定！</div>';
   document.body.appendChild(el);
-  fest={el,timers:[ setInterval(()=>fireworks(1),1100),                 // 花火を打ち続ける
-                    setInterval(()=>fuku(5),1300),                      // 「福」「寿」が降り続ける
-                    setInterval(()=>{ beep(120,.3,"sine",.12); setTimeout(()=>fest&&beep(120,.25,"sine",.1),300); setTimeout(()=>fest&&beep(170,.2,"sine",.1),600); },1200) ]};   // 太鼓のリズム（お祭りが終わっていたら鳴らさない）
+  setTimeout(() => el.remove(), CUTIN_TIME);
+  // 帯が出るタイミングに合わせて音を鳴らす
+  setTimeout(() => { don(); don(.12); }, 100);
+  setTimeout(() => { don(); suzu(.1); }, 1100);
+  setTimeout(() => { chime(); suzu(.4); }, 2000);
 }
-function setMod(m){ audio(); mod=m; secret=(m==="sure"); document.body.classList.toggle("kakutei",secret);
-  show({sure:"確定モード",sweet:"ちょいあまモード",normal:"ふつうにもどしました"}[m]);
-  festival(secret);
-  if(secret){ cutin(); fireworks(3); }                                    // 斜めの文字は、確定にした最初の1回だけ
-  if(navigator.vibrate) navigator.vibrate(60); }
-$("pwok").onclick=()=>{ const w=WORDS[$("pwin").value.trim()]; $("pw").hidden=true; if(w) setMod(w); else show("あいことばがちがいます"); };
-$("pwin").onkeydown=e=>{ if(e.key==="Enter") $("pwok").click(); };
-$("pwx").onclick=()=>{ $("pw").hidden=true; };
 
+// ============================================================
+// あたり表（今の遊びとテーマに合わせて中身を作る）
+// ============================================================
+function renderPay(){
+  const symbols = THEMES[theme].sym, game = GAMES[mode], table = game.table;
+  const levelHtml = `<br><small>むずかしさ：${game.level}</small>`;
+  const real = table.filter(x => x.t !== "もう一回");
+  const amounts = [...new Set(real.map(x => x.t))].sort((a, b) => parseInt(b) - parseInt(a));   // 金額を大きい順に（同じものは1つに）
+  let html;
+  if (mode === "slot") {
+    const label = k => /^t\d$/.test(k) ? `${symbols[+k[1]]} ${symbols[+k[1]]} ${symbols[+k[1]]}`
+      : k === "pair" ? "同じ絵柄が2つ" : k === "again" ? "↻ ↻ ↻" : "ばらばら";
+    html = `<b>あたり表</b>${levelHtml}<table>${table.map(x => `<tr><td>${label(x.k)}</td><td>${x.t}</td></tr>`).join("")}</table>`;
+  }
+  else if (mode === "dice") {
+    const roleCell = role => ROLE[role][0] + (ROLE[role][1] ? `<br><small>${ROLE[role][1]}</small>` : "");
+    html = `<b>チンチロの役と金額</b>${levelHtml}<table>${table.map(x => `<tr><td>${roleCell(x.role)}</td><td>${x.t}</td></tr>`).join("")}</table>`;
+  }
+  else if (mode === "kuji") html = `<b>運勢と金額</b>${levelHtml}<br>${real.map(x => `${x.f} ${x.t}`).join(" ＞ ")}<br><small>「もう一回」が出たら、ひき直し</small>`;
+  else if (mode === "gara") html = `<b>玉の色と金額</b>${levelHtml}<br>${table.map(x => `<span class="dot" style="background:${ballColor(x.t)}"></span>${x.t}`).join("　")}<br><small>出てきた玉の金額がもらえる</small>`;
+  else if (mode === "card") html = `<b>あたり表</b>${levelHtml}<br>3枚から1枚えらぶ。めくった金額がもらえる<br>${amounts.join(" ＞ ")}<br><small>「もう一回」が出たら、えらび直し</small>`;
+  else html = `<b>あたり表</b>${levelHtml}<br>${amounts.join(" ＞ ")}<br><small>針が止まったマスの金額。「もう一回」は自動でもう一度回る</small>`;
+  $("pay").innerHTML = html;
+}
+
+// ============================================================
+// 隠しコマンド：タイトルを短い時間に何回かタップ → 合言葉の入力欄
+// ============================================================
+let titleTaps = [];   // タップした時刻のリスト
+$("ttl").onclick = () => {
+  const now = Date.now();
+  titleTaps = titleTaps.filter(t => now - t < SECRET_TAP.within);   // 古いタップは忘れる
+  titleTaps.push(now);
+  if (titleTaps.length >= SECRET_TAP.count) {
+    titleTaps = [];
+    $("pw").hidden = false;
+    $("pwin").value = "";
+    $("pwin").focus();
+  }
+};
+
+// お祭り（提灯・花火・降る文字・太鼓）。確定モードのあいだだけ動く
+let festival = null;   // 動いているときは {el:提灯の入れ物, timers:[タイマー]}
+function setFestival(on){
+  // まず、動いているお祭りを止めて片づける
+  if (festival) {
+    festival.timers.forEach(clearInterval);
+    festival.el.remove();
+    festival = null;
+  }
+  if (!on) return;
+  // 提灯を横に並べる（交互に高さを変え、揺れ始めをずらす）
+  const el = document.createElement("div");
+  el.id = "fest";
+  el.innerHTML = Array.from({length: FESTIVAL.lanterns}, (_, k) =>
+    `<div class="lantern" style="left:${5 + k * 11.2}%;top:${k % 2 ? -12 : -34}px;animation-delay:-${(k * .37).toFixed(2)}s"><span>${pickOne(["祭", "福", "吉", "祝"])}</span></div>`).join("");
+  document.body.appendChild(el);
+  festival = {el, timers: [
+    setInterval(() => fireworks(1), FESTIVAL.fireworksEvery),               // 花火を打ち続ける
+    setInterval(() => rainFuku(FESTIVAL.fukuCount), FESTIVAL.fukuEvery),     // 「福」「寿」が降り続ける
+    setInterval(() => {                                                      // 太鼓のリズム（お祭りが終わっていたら残りは鳴らさない）
+      beep(120, .3, "sine", .12);
+      setTimeout(() => festival && beep(120, .25, "sine", .1), 300);
+      setTimeout(() => festival && beep(170, .2, "sine", .1), 600);
+    }, FESTIVAL.drumEvery),
+  ]};
+}
+
+// 合言葉のモードに切り替える（"sure"=確定 / "sweet"=ちょいあま / "normal"=ふつう）
+function setLuckMode(name){
+  startAudio();
+  luckMode = name;
+  document.body.classList.toggle("kakutei", isKakutei());   // 虹色（roulette.css の body.kakutei）
+  showMessage(MODE_MESSAGES[name]);
+  setFestival(isKakutei());
+  if (isKakutei()) { showCutin(); fireworks(3); }           // 斜めの文字は、確定にした最初の1回だけ
+  if (navigator.vibrate) navigator.vibrate(60);
+}
+$("pwok").onclick = () => {
+  const name = PASSWORDS[$("pwin").value.trim()];
+  $("pw").hidden = true;
+  if (name) setLuckMode(name);
+  else showMessage("あいことばがちがいます");
+};
+$("pwin").onkeydown = e => { if (e.key === "Enter") $("pwok").click(); };
+$("pwx").onclick = () => { $("pw").hidden = true; };
+
+// ============================================================
+// 起動
+// ============================================================
 // 開き直しても続きから：お年玉帳の記録（確定モード以外）を数え直す
-function loadStats(){ try{ const h=JSON.parse(localStorage.getItem("otoshidama")||"[]").filter(x=>!x.s);
-  spins=h.length; total=h.reduce((a,x)=>a+yenOf(x),0); if(spins) $("st").textContent=`回数 ${spins}回　合計 ${total}円`; }catch(err){} }
-loadStats();
-const q=new URLSearchParams(location.search);   // home.html から ?m=wheel などで来る
-setTheme(q.get("th")||"wa"); if(q.get("m")) setMode(q.get("m"));
-
+function restoreStats(){
+  const book = readBook().filter(x => !x.s);
+  playCount = book.length;
+  totalYen = book.reduce((sum, x) => sum + yenOf(x), 0);
+  if (playCount) updateStatus();
+}
+restoreStats();
+const params = new URLSearchParams(location.search);   // home.html から ?m=wheel などで来る
+setTheme(params.get("th") || "wa");
+if (params.get("m")) setMode(params.get("m"));
