@@ -10,7 +10,14 @@ const PASSWORDS = {"かくてい":"sure", "ちょいあま":"sweet", "ふつう"
 const MODE_MESSAGES = {sure:"確定モード", sweet:"ちょいあまモード", normal:"ふつうにもどしました"};
 
 const SECRET_TAP = { count: 3, within: 1500 };   // タイトルを 1.5秒以内に 3回タップすると、合言葉の入力欄が出る
-const SAVE_IMAGE = { width: 600, height: 800 };  // 保存する画像の大きさ（ピクセル）
+const SAVE_IMAGE = { width: 1080, height: 1350 }; // 保存する画像の大きさ（ピクセル。SNS で見やすい 4:5 の縦長）
+
+// シェア（X）で使う文字
+// SITE_URL：公開したページのURL（例 "https://〇〇.github.io/お子図解/"）。空なら、今開いているページのフォルダを使う
+const SITE_URL = "";
+const CATCH_COPY = "君の手でお年玉をつかみ取れ";
+const HASHTAG = "お年玉ひろば";
+const PLAY_VERB = {wheel:"回して", slot:"回して", card:"めくって", gara:"回して", kuji:"ひいて", dice:"ふって"};   // 「〇回◯◯、」の動詞
 const CUTIN_TIME = 3300;                         // 確定演出（斜めの帯）を出しておく時間（ミリ秒）
 const FESTIVAL = {                               // お祭り（確定モードのあいだ）
   lanterns: 9,                                   // 提灯の数
@@ -23,6 +30,19 @@ const FESTIVAL = {                               // お祭り（確定モード�
 // ============================================================
 // 画像で保存（スマホなら共有画面、だめならダウンロード）
 // ============================================================
+// 今日（0時から）の記録：確定モードは入れない。{count:回数, yen:合計}
+function todayTotals(){
+  const start = new Date().setHours(0, 0, 0, 0);
+  const today = readBook().filter(x => !x.s && x.d >= start);
+  return { count: today.length, yen: today.reduce((sum, x) => sum + yenOf(x), 0) };
+}
+
+// いちばん大きい賞金の「確率・出た回数・挑戦回数」（シェアの文と画像で使う。確率は ふつうのときの値）
+function topOdds(game = mode){
+  const top = bigPrizeOdds(GAMES[game].table, "normal")[0], stats = statsOf(game);
+  return { t: top.t, text: top.text, hits: stats.hits[top.t] || 0, plays: stats.plays };
+}
+
 function saveResultImage(){
   if (!lastResult) return;
   const { width: W, height: H } = SAVE_IMAGE, cx = W / 2;
@@ -30,24 +50,41 @@ function saveResultImage(){
   canvas.width = W;
   canvas.height = H;
   const g = canvas.getContext("2d");
+  const RED = "#b3202a", INK = "#3a2a20", GOLD = "#d4a437";
   // 背景（上から下へ色が変わる）と二重の枠
   const grad = g.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, "#fbf0d8");
   grad.addColorStop(1, "#f3d9a6");
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
-  g.lineWidth = 14; g.strokeStyle = "#b3202a"; g.strokeRect(24, 24, W - 48, H - 48);
-  g.lineWidth = 4;  g.strokeStyle = "#3a2a20"; g.strokeRect(40, 40, W - 80, H - 80);
-  // 文字
+  g.lineWidth = 24; g.strokeStyle = RED; g.strokeRect(36, 36, W - 72, H - 72);
+  g.lineWidth = 6;  g.strokeStyle = INK; g.strokeRect(64, 64, W - 128, H - 128);
+  // 文字を書く道具：size=大きさ, color=色, y=高さ（真ん中ぞろえ）
   const font = "'Yomogi','Hiragino Maru Gothic ProN',sans-serif";
+  const text = (str, size, color, y, bold = false) => {
+    g.font = `${bold ? "bold " : ""}${size}px ${font}`;
+    g.fillStyle = color;
+    g.fillText(str, cx, y, W - 180);   // 最後の数字：これより横に長いときは縮めて収める
+  };
   g.textAlign = "center";
-  g.fillStyle = "#b3202a"; g.font = "44px " + font;       g.fillText("あけまして おめでとう", cx, 130);
-  g.fillStyle = "#3a2a20"; g.font = "34px " + font;       g.fillText(lastResult.gameName + " の けっか", cx, 230);
-  g.fillStyle = "#b3202a"; g.font = "bold 120px " + font; g.fillText(lastResult.t, cx, 420);
-  g.fillStyle = "#3a2a20"; g.font = "32px " + font;       g.fillText(`合計 ${totalYen}円（${playCount}回）`, cx, 520);
-  g.font = "26px " + font;
-  g.fillText(new Date().toLocaleDateString("ja-JP"), cx, 700);
-  g.fillText("お年玉ひろば", cx, 740);
+  const odds = topOdds(lastResult.game), today = todayTotals();
+
+  text("お年玉ひろば", 40, INK, 150);
+  text(CATCH_COPY, 56, RED, 240);
+  // 今日の結果（金色の帯の上に大きく）
+  text(`今日の結果　${new Date().toLocaleDateString("ja-JP")}`, 40, INK, 360);
+  g.fillStyle = "#fff8ea"; g.strokeStyle = GOLD; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(150, 400, W - 300, 260, 36); g.fill(); g.stroke();
+  text(lastResult.gameName, 40, INK, 465);
+  text(lastResult.t, 150, RED, 615, true);
+  // 何回目の挑戦か（確定モードは数えないので、別の書き方）
+  text(lastResult.kakutei ? "★確定モード（回数には数えない）" : `${lastResult.tryNo}回目の挑戦`, 60, INK, 780);
+  // 大当たりの確率と、今までに出た回数
+  text(`${odds.t}は ${odds.text}`, 72, RED, 900, true);
+  text(`これまで ${odds.plays}回で、${odds.t}は ${odds.hits}回`, 42, INK, 990);
+  text(`今日は ${today.count}回　合計 ${today.yen}円`, 42, INK, 1060);
+  text("※お金は架空です（本当のお金はもらえません）", 30, INK, 1170);
+  text(siteUrl().replace(/^https?:\/\//, ""), 28, INK, 1220);
 
   canvas.toBlob(async blob => {
     const file = new File([blob], "otoshidama.png", {type: "image/png"});
@@ -62,6 +99,31 @@ function saveResultImage(){
   });
 }
 $("save").onclick = saveResultImage;
+
+// ============================================================
+// X（旧Twitter）でシェア：「〇回回して、10000円は0回でした」の文を作り、投稿画面へのリンクにする
+// ============================================================
+const siteUrl = () => SITE_URL || new URL("./", location.href).href;   // シェアにつけるURL
+
+function shareText(){
+  const odds = topOdds();
+  const head = odds.plays
+    ? `${GAME_NAMES[mode]}を${odds.plays}回${PLAY_VERB[mode]}、${odds.t}は${odds.hits}回でした`
+    : `${GAME_NAMES[mode]}に挑戦！`;
+  return `${head}（${odds.t}は${odds.text}）\n${CATCH_COPY}\n#${HASHTAG}`;
+}
+
+// シェアのリンクと、挑戦回数の表示を書きかえる（そのページにあるものだけ）
+function updateShare(){
+  if ($("share")) $("share").href = "https://x.com/intent/tweet?text=" + encodeURIComponent(shareText()) + "&url=" + encodeURIComponent(siteUrl());
+  if ($("challenge")) {
+    const odds = topOdds(), stats = statsOf();
+    $("tries").textContent = odds.plays;
+    $("bigs").innerHTML = bigPrizeOdds(GAMES[mode].table, "normal").map(x =>
+      `<li><b>${x.t}</b><span>${x.text}</span><em>${stats.hits[x.t] || 0}回</em></li>`).join("");
+  }
+}
+onChange.push(updateShare);
 $("paybtn").onclick = () => $("pay").classList.toggle("on");   // あたり表を開く／閉じる
 $("pay").onclick = () => $("pay").classList.remove("on");      // あたり表をタップで閉じる
 
@@ -194,3 +256,4 @@ restoreStats();
 const params = new URLSearchParams(location.search);   // home.html から ?m=wheel などで来る
 setTheme(params.get("th") || "wa");
 if (params.get("m")) setMode(params.get("m"));
+updateShare();   // シェアのリンクと挑戦回数を、最初に1回書いておく

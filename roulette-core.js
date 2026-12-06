@@ -130,7 +130,7 @@ function setTheme(name){
   if (!THEMES[name]) name = "wa";
   theme = name;
   document.body.dataset.theme = name;
-  $("ttl").textContent = THEMES[name].title;
+  $("ttl").textContent = document.body.dataset.title || THEMES[name].title;   // ページが自分のタイトル（data-title）を持っていればそれを使う
   // テーマ切り替えボタン（カジノ用。今は画面にない）
   document.querySelectorAll("[data-th]").forEach(b => b.classList.toggle("on", b.dataset.th === name));
   if ($("thseg")) $("thseg").style.setProperty("--i", name === "wa" ? 0 : 1);
