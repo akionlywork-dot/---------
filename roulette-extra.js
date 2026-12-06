@@ -247,11 +247,12 @@ setTheme(params.get("th") || "wa");
 if (params.get("m")) setMode(params.get("m"));
 updateShare();   // シェアのリンクと挑戦回数を、最初に1回書いておく
 
-// まだ解放されていない遊びのボタンに鍵をつける（上のメニュー。押すと「〇/〇 に解放！」と出る）
+// まだ解放されていない遊びのボタンは、シルエット（黒いかげ）と「？？？」にする（押すと「〇/〇 に解放！」と出る）
 document.querySelectorAll("[data-m]").forEach(b => {
   if (Release.isOpen(b.dataset.m)) return;
   b.classList.add("locked");
-  b.querySelector(".ic").textContent = "🔒";
+  b.querySelector(".ic").textContent = "？";
+  b.lastChild.textContent = "？？？";          // 名前をかくす（いちばん後ろの文字が名前）
   b.title = Release.lockText(b.dataset.m);
 });
 

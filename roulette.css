@@ -69,7 +69,8 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 #seg{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr;width:min(94vw,400px);border-radius:24px;overflow:visible}
 #seg::before{width:calc((100% - 6px)/3);height:calc((100% - 6px)/2);bottom:auto;border-radius:19px;transform:translate(calc(var(--col,0)*100%),calc(var(--row,0)*100%))}
 #seg button{font-size:14px;padding:10px 2px;border-radius:19px;gap:4px;min-height:var(--tap-min);white-space:normal;line-height:1.15;min-width:0}   /* 文字が大きい設定でも、はみ出さずに折り返す */
-#seg button.locked{opacity:.45}   /* まだ解放されていない遊び（押すと解放日が出る） */
+#seg button.locked{opacity:.55}   /* まだ解放されていない遊び（シルエット。押すと解放日が出る） */
+#seg button.locked .ic{background:#000;color:#fff8}
 
 /* ===== ① ルーレット ===== */
 /* 盤の大きさ --size：画面の幅の78%、380px、画面の高さの44% のうちいちばん小さいもの。--r は電球を並べる半径 */

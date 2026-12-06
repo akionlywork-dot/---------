@@ -96,7 +96,7 @@ function setTheme(name){
 function setMode(name){
   if (busy || !GAMES[name]) return;
   if (!Release.isOpen(name)) {   // まだ解放されていない遊び（schedule.js）は開かない
-    showMessage(`${GAME_NAMES[name]}は ${Release.dateText(name)} に解放！`);
+    showMessage(`次の遊びは ${Release.dateText(name)} に解放！`);   // 名前はまだひみつ
     return;
   }
   mode = name;
