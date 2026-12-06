@@ -44,8 +44,9 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 .bar{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:6px;font-size:13px;margin:4px 0}
 .bar i{display:block;height:12px;border-radius:6px;background:var(--c-red);border:1.5px solid var(--c-outline)}
 .bar em{font-style:normal}
-/* 「ぜんぶ消す」「とじる」 */
+/* 「ぜんぶ消す」「とじる」：帳面がスクロールしても、いつも下に見えているように貼りつける（sticky） */
 .row{display:flex;gap:8px;justify-content:flex-end}
+#sheet .row{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 14px;background:var(--c-paper);border-top:1px dashed #3a2a2055}
 .row button{font:inherit;border:2px solid var(--c-outline);background:#fff;border-radius:var(--radius-m);padding:5px 14px;cursor:pointer;min-height:var(--tap-min)}
 
 /* 「動きを減らす」設定の人には、メニューを揺らさない */
