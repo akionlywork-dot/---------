@@ -32,8 +32,8 @@ body[data-theme=wa]{--gold:#b8862b;--ink:#2b1a12;--title:#a31622;--panel:var(--c
 
 /* ===== ページ全体 ===== */
 *{box-sizing:border-box}
-/* 上にメニューの分の余白（172px）、下に少し余白（24px）。あたり表は画面の上に重ねて出すので、下に場所はいらない */
-body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:172px 0 24px;
+/* 上にメニューの分の余白（172px）、下に少し余白（24px）。上から順に並べるので、結果が出ても上の部品の位置は動かない。あたり表は画面の上に重ねて出すので、下に場所はいらない */
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:172px 0 24px;
   color:var(--ink);background:var(--page-bg);font-family:"Shippori Mincho","Yu Mincho","Hiragino Mincho ProN",serif;user-select:none;-webkit-user-select:none;overflow-x:hidden}
 h1{margin:0;font-size:clamp(22px,6vw,32px);font-weight:800;letter-spacing:.14em;color:var(--title);cursor:pointer;text-shadow:0 2px 12px #0006}
 /* 背景（bg.css の #bg）より手前に出す */
@@ -179,15 +179,15 @@ body[data-theme=wa] h1,body[data-theme=wa] #res,body[data-theme=wa] #st,body[dat
 body[data-theme=wa] #res:empty,body[data-theme=wa] #st:empty,body[data-theme=wa] #hint:empty{visibility:hidden}   /* 空のふせんは見せない */
 body[data-theme=wa] #wheel{box-shadow:0 0 0 3px var(--c-outline)}
 body[data-theme=wa] #pay{background:var(--c-paper-93);border:var(--line)}
-/* 舞台（遊びの画面）：二重の枠と影 */
-body[data-theme=wa] .pane{min-height:min(52dvh,430px);justify-content:center;padding:32px 18px 22px;border:var(--line-thick);border-radius:var(--radius-stage);
+/* 舞台（遊びの画面）：二重の枠と影。幅はどの遊びでも同じ */
+body[data-theme=wa] .pane{width:min(92vw,360px);min-height:min(52dvh,430px);justify-content:center;padding:32px 18px 22px;border:var(--line-thick);border-radius:var(--radius-stage);
   background:radial-gradient(circle at 50% 38%,#fffdf5f2,#fbf0d8f2 75%),repeating-radial-gradient(circle at 50% 120%,transparent 0 22px,#b3202a14 22px 24px);
   box-shadow:0 0 0 5px var(--c-paper),0 0 0 8px var(--c-red),0 16px 34px #0007}
 /* 舞台の上の紅白幕 */
 body[data-theme=wa] .pane::before{content:"";position:absolute;left:-10px;right:-10px;top:-16px;height:28px;border:var(--line-thick);border-radius:var(--radius-s);
   background:repeating-linear-gradient(90deg,var(--c-red) 0 32px,var(--c-paper) 32px 64px);box-shadow:0 4px 8px #0005}
-/* 舞台の背景の絵を入れる場所（絵はこのファイルのいちばん下） */
-body[data-theme=wa] .pane::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:23px;background-size:cover;background-position:center bottom;background-repeat:no-repeat;pointer-events:none}
+/* 舞台の背景の絵を入れる場所（絵はこのファイルのいちばん下）。操作の邪魔にならないよう 60% の濃さ */
+body[data-theme=wa] .pane::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.6;border-radius:23px;background-size:cover;background-position:center bottom;background-repeat:no-repeat;pointer-events:none}
 /* ルーレットの後ろの光 */
 body[data-theme=wa] .stage::after{content:"";position:absolute;inset:-12%;z-index:-1;background:radial-gradient(circle,#ffe9a8bb,transparent 66%)}
 
