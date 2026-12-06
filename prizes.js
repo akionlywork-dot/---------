@@ -43,8 +43,9 @@ const GAMES = {
 // ============================================================
 // 決まった数字
 // ============================================================
-const BOOK_KEY = "otoshidama";     // お年玉帳を保存する場所の名前（ホームと遊ぶ画面で共通）
-const STATS_KEY = "otoshidama-stats"; // 挑戦回数と大当たりの回数を保存する場所の名前（お年玉帳とは別）
+// テストモード（schedule.js の Release.dev）のときは "test-otoshidama" のように別の場所になる
+const BOOK_KEY = Release.saveKey("otoshidama");        // お年玉帳を保存する場所の名前（ホームと遊ぶ画面で共通）
+const STATS_KEY = Release.saveKey("otoshidama-stats"); // 挑戦回数と大当たりの回数を保存する場所の名前（お年玉帳とは別）
 const BIG_PRIZE_YEN = 3000;        // この金額以上を「大当たり」とする（確率の表示・惜しい演出・シェアの文で使う）
 
 // ちょいあま：1000〜5000円の行を出やすくする

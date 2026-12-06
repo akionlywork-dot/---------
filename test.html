@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>テスト用の部屋｜お年玉ひろば</title>
+<!-- 開発・試しプレイ用のページ（ホームからはリンクしていない。URL を直接開く）
+     ここでテストモードを始めると、そのタブの中だけ：
+       ・作りかけ（ready:false）も、公開日前の遊びも、全部遊べる
+       ・記録は "test-" つきの別の場所に保存（一般公開の記録とまざらない）
+       ・左下に「テスト中」の札が出る
+     タブを閉じるか「一般公開に戻す」を押すと、ふつうの動きに戻る
+     ※ GitHub Pages では、このURLを知っている人はだれでも開ける（お金も本物の記録も関係ないので問題はない） -->
+<style>
+  body{margin:0;padding:16px;font-family:sans-serif;background:#fbf3e2;color:#3a2a20;line-height:1.5}
+  main{max-width:560px;margin:auto}
+  h1{font-size:22px;margin:0 0 12px}
+  h2{font-size:16px;margin:0 0 8px}
+  section{background:#fff8ea;border:2px solid #3a2a20;border-radius:14px;padding:12px 14px;margin:0 0 12px}
+  .mode{font-size:18px;font-weight:bold}
+  .mode.on{color:#b3202a}
+  button,a.btn{display:inline-block;font:inherit;font-size:15px;min-height:44px;padding:8px 14px;margin:4px 4px 4px 0;border:2px solid #3a2a20;
+    border-radius:999px;background:#fff;color:inherit;text-decoration:none;cursor:pointer;box-sizing:border-box}
+  .main-btn{background:#b3202a;color:#fff;border-color:#b3202a}
+  input[type=date]{font:inherit;font-size:16px;min-height:44px;padding:4px 8px}
+  .days button{min-height:36px;padding:4px 10px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #3a2a2033;white-space:nowrap}
+  .ok{color:#1d7a3a}.wip{color:#b3202a}.wait{color:#8a6a40}
+  small{color:#6b5a48}
+</style>
+<!-- 公開日のしくみ（テストモード・仮の日付もここで決まる） -->
+<script src="schedule.js"></script>
+</head>
+<body>
+<main>
+  <h1>🛠 テスト用の部屋</h1>
+
+  <section>
+    <h2>今のモード</h2>
+    <p class="mode" id="mode"></p>
+    <p id="day"></p>
+    <a class="btn main-btn" href="test.html?dev=1">テストモードを始める</a>
+    <a class="btn" href="test.html?dev=0&amp;today=0">一般公開に戻す</a>
+  </section>
+
+  <section>
+    <h2>日付をかえて見る</h2>
+    <p><small>解放の見た目（シルエット・NEW・次の予告）を、その日だとして確かめる。スタンプは押されない</small></p>
+    <input type="date" id="date"> <button id="setDate">この日にする</button> <a class="btn" href="test.html?today=0">本当の今日に戻す</a>
+    <p class="days" id="days"></p>
+  </section>
+
+  <section>
+    <h2>遊びの一覧</h2>
+    <table><thead><tr><th>公開日</th><th>名前</th><th>作成</th><th>一般の人</th><th></th></tr></thead><tbody id="games"></tbody></table>
+    <p><small>「作成」が作りかけの遊びは、テストモードでだけ開ける。作り終わったら schedule.js の ready を true にする</small></p>
+  </section>
+
+  <section>
+    <h2>ほかのページ</h2>
+    <a class="btn" href="index.html">ホーム</a>
+    <a class="btn" href="sound-test.html">効果音のテスト</a>
+  </section>
+
+  <section>
+    <h2>テストの記録</h2>
+    <p id="testKeys"></p>
+    <button id="clearTest">テストの記録を消す</button>
+    <p><small>消えるのは "test-" つきの記録だけ。一般公開の記録（お年玉帳など）は消えない</small></p>
+  </section>
+</main>
+
+<script>
+// ===== テスト用の部屋の中身 =====
+const $ = id => document.getElementById(id);
+const DAY = 24 * 60 * 60 * 1000;
+const toDate = text => { const [y, m, d] = text.split("-").map(Number); return new Date(y, m - 1, d); };
+const md = text => text.slice(5).replace("-", "/").replace(/^0/, "").replace("/0", "/");   // "2026-12-05" → "12/5"
+const todayKey = Release.todayKey();
+
+// 今のモード
+$("mode").textContent = Release.dev ? "テストモード（このタブだけ）" : "一般公開（ふつうの人と同じ）";
+$("mode").classList.toggle("on", Release.dev);
+$("day").textContent = Release.fakeToday ? `日付：${md(todayKey)}（仮の日付）` : `日付：${md(todayKey)}（本当の今日）`;
+
+// 日付をかえる
+$("date").value = todayKey;
+$("setDate").onclick = () => { if ($("date").value) location.href = "test.html?today=" + $("date").value; };
+// 公開日のボタン（1日前・当日を見たいことが多いので、公開日をならべる）
+$("days").innerHTML = GAME_LIST.filter(g => g.open).map(g => `<button data-day="${g.open}">${md(g.open)} ${g.name}</button>`).join("");
+$("days").onclick = e => { const d = e.target.dataset.day; if (d) location.href = "test.html?today=" + d; };
+
+// 遊びの一覧（「一般の人」は、テストモードでないときに見える状態）
+$("games").innerHTML = GAME_LIST.map(g => {
+  const opened = !g.open || toDate(todayKey) >= toDate(g.open);
+  const publicState = !g.ready ? (opened ? '<span class="wip">準備中</span>' : '<span class="wait">シルエット</span>')
+                    : opened ? '<span class="ok">遊べる</span>' : '<span class="wait">シルエット</span>';
+  const canPlay = Release.dev || (g.ready && opened);
+  return `<tr><td>${g.open ? md(g.open) : "最初から"}</td><td>${g.name}</td>
+    <td>${g.ready ? '<span class="ok">できた</span>' : '<span class="wip">作りかけ</span>'}</td><td>${publicState}</td>
+    <td>${canPlay ? `<a href="${Release.href(g.id)}">遊ぶ</a>` : ""}</td></tr>`;
+}).join("");
+
+// テストの記録
+function testKeys(){
+  const keys = [];
+  try { for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i).startsWith("test-")) keys.push(localStorage.key(i)); } catch (e) {}
+  return keys;
+}
+function showKeys(){
+  const keys = testKeys();
+  $("testKeys").textContent = keys.length ? `${keys.length}件：${keys.join("、")}` : "テストの記録はありません";
+  $("clearTest").hidden = !keys.length;
+}
+let armed = false;   // 2回押したときだけ消す
+$("clearTest").onclick = () => {
+  if (!armed) { armed = true; $("clearTest").textContent = "ほんとに消す？"; return; }
+  testKeys().forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  armed = false; $("clearTest").textContent = "テストの記録を消す";
+  showKeys();
+};
+showKeys();
+</script>
+</body>
+</html>

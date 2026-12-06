@@ -9,7 +9,7 @@
 const GAME_NAMES = Object.fromEntries(GAME_LIST.map(g => [g.id, g.name]));   // {wheel:"ルーレット", …}
 const CHART_DAYS = 7;            // お年玉帳のグラフに出す日数（新しい日から）
 const LIST_COUNT = 12;           // お年玉帳の一覧に出す記録の数（新しいものから）
-const FORTUNE_KEY = "otoshidama-fortune";   // 今日の運勢を保存する場所の名前。中身は {day:"2026-12-10", level, msg, money, item, color}
+const FORTUNE_KEY = Release.saveKey("otoshidama-fortune");   // 今日の運勢を保存する場所の名前。中身は {day:"2026-12-10", level, msg, money, item, color}
 
 // ============================================================
 // 小さな道具

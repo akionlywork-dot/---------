@@ -2,8 +2,10 @@
 // 遊びは1つずつ、決まった日に「解放」される（その日の0時から遊べる）。日付はスマホの時計で判定する。
 // どのページも sound.js → bg.js → schedule.js の順で、body の最初のほうで読み込む。
 //
-// 確認用の URL（自分だけで使う）：
-//   ?preview=1          … 全部の遊びを解放して見る（このタブを閉じるまで続く）。?preview=0 でもとに戻る
+// ふつうに開くと「一般公開」の動き。開発用の「テストモード」は test.html から入る（どちらも同じファイルで動く）
+// 確認用の URL（自分だけで使う。このタブを閉じるまで覚えている）：
+//   ?dev=1              … テストモード：作りかけも含めて全部の遊びを開ける・記録は「test-」つきの別の場所に保存
+//                         画面の左下に「テスト中」の札が出る。?dev=0 で一般公開の動きに戻る（?preview=1 も同じ意味）
 //   ?today=2026-12-15   … 今日がその日だとして表示する（解放の見た目の確認用）。?today=0 でもとに戻る
 
 // ============================================================
@@ -61,7 +63,11 @@ const Release = (function () {
       return sessionStorage.getItem(key);
     } catch (e) { return value && value !== "0" ? value : null; }
   };
-  const preview = remember("preview", params.get("preview")) === "1";
+  if (params.get("preview")) params.set("dev", params.get("preview"));   // 前の名前 ?preview= も使えるように
+  const dev = remember("dev", params.get("dev")) === "1";               // テストモードかどうか
+  const preview = dev;                                                  // 前の名前（ほかのファイルが使っていても動くように）
+  // 保存する場所の名前。テストモードでは "test-" をつけて、一般公開の記録とまざらないようにする
+  const saveKey = name => dev ? "test-" + name : name;
   const fakeToday = remember("today", params.get("today"));
 
   // "2026-12-12" → その日の0時（スマホの時刻で）
@@ -77,7 +83,7 @@ const Release = (function () {
   function isOpen(id){
     const g = find(id);
     if (!g) return false;
-    if (preview) return true;
+    if (dev) return true;                 // テストモードは、作りかけ（ready:false）も日付前も全部開ける
     return g.ready && (!g.open || today() >= dateOf(g.open));
   }
   // 公開日まであと何日か（今日なら 0）
@@ -128,7 +134,7 @@ const Release = (function () {
     return days;
   }
   function readStamps(){
-    try { return JSON.parse(localStorage.getItem(STAMP_KEY) || "[]"); } catch (e) { return []; }
+    try { return JSON.parse(localStorage.getItem(saveKey(STAMP_KEY)) || "[]"); } catch (e) { return []; }
   }
   // 今日のスタンプを押す（期間の外や、?today= で確認しているときは押さない）
   function stampToday(){
@@ -138,10 +144,22 @@ const Release = (function () {
     const stamps = readStamps();
     if (stamps.includes(today_)) return;
     stamps.push(today_);
-    try { localStorage.setItem(STAMP_KEY, JSON.stringify(stamps)); } catch (e) {}
+    try { localStorage.setItem(saveKey(STAMP_KEY), JSON.stringify(stamps)); } catch (e) {}
   }
   stampToday();
 
-  return { isOpen, daysUntil, dateText, lockText, nextId, newest, href, find, preview,
+  // テストモードのときは、左下に「テスト中」の札を出す（押すとテスト用の部屋 test.html へ）
+  if (dev) {
+    const putBadge = () => {
+      const a = document.createElement("a");
+      a.className = "dev-badge";
+      a.href = "test.html";
+      a.textContent = "🛠 テスト中" + (fakeToday ? "（" + fakeToday.slice(5).replace("-", "/") + "）" : "");
+      document.body.appendChild(a);
+    };
+    if (document.body) putBadge(); else document.addEventListener("DOMContentLoaded", putBadge);
+  }
+
+  return { isOpen, daysUntil, dateText, lockText, nextId, newest, href, find, preview, dev, saveKey, fakeToday,
            today, todayKey: () => key(today()), stampDays, readStamps };
 })();
