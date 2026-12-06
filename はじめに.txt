@@ -24,7 +24,14 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
   roulette-extra.js  おまけと起動：画像で保存・あたり表・確定演出・合言葉・お祭り・最初の準備
 
 【共通】
-  bg.js              共通の背景（富士山・門松・鏡餅など）と、音の装置 window.sound（消音もここ）
+  sound.js           効果音のしくみ（全部のページで いちばん最初に読み込む）
+                     SE.play("名前") で鳴らす。SE.muted（消音）・SE.volume（音量）・SE.unlock（最初のタップで自動）
+                     音の名前の一覧と大きさ・同時に鳴らす数は SOUNDS、合成音の作り方は SYNTH
+  sounds/            効果音ファイルを置くフォルダ。名前.mp3 を置くと、合成音のかわりにそれが鳴る
+                       さがす音の一覧.txt … 音ごとの説明と検索キーワード
+                       LICENSES.txt     … 使った音源の入手先URL・ライセンス・取得日を書く
+  sound-test.html    効果音の試聴ページ（ファイルと合成音を切り替えて聞き比べる）
+  bg.js              共通の背景（富士山・門松・鏡餅など）。鏡餅・風鈴の音も SE.play で鳴らす
   bg.css             共通の背景の見た目と、2つのページで使う共通の色（--c-outline など）
 
   はじめに.txt       このファイル
@@ -45,7 +52,9 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
   お祭りの花火などの間かく … roulette-extra.js の FESTIVAL
   色 ………………………… 共通の色は bg.css の :root、テーマの色は roulette.css の body[data-theme=…]
   角丸・影 …………………… roulette.css / home.css の :root（--radius-*、--shadow-*）
-  シェアの文・公開URL …… roulette-extra.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG・PLAY_VERB
+  効果音の大きさ ………… sound.js の SOUNDS の vol（音ごと）と、VOLUME_WOBBLE / PITCH_WOBBLE（毎回のゆらぎ）
+  効果音をファイルにする … sounds/ に 名前.mp3 を置く（くわしくは sounds/さがす音の一覧.txt）
+  シェアの文・公開URL ……roulette-extra.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG・PLAY_VERB
   保存画像の中身 ………… roulette-extra.js の saveResultImage（大きさは SAVE_IMAGE）
   確率の表示 ……………… 自動（あたり表・入り口の挑戦表は、賞金表から chances() で計算）
   ボタンの最低の高さ ………bg.css の --tap-min（44px。指で押しやすい大きさ）
@@ -73,7 +82,8 @@ VS Code の Live Server で index.html（入り口）か home.html を開いて�
 ■ 守ること（変えると壊れるもの）
 ----------------------------------
   ・JS の読み込み順：roulette-core.js → roulette-games.js → roulette-extra.js
-  ・bg.js は body のいちばん最初に置く（背景と音の装置 window.sound を先に作るため）
+  ・body のいちばん最初に sound.js → bg.js の順で置く（効果音のしくみ SE と背景を、ほかの部品より先に作るため）
+  ・ファイルのない効果音は、コンソールに「404 sounds/〇〇.mp3」と出るが、合成音で鳴っているだけでまちがいではない
   ・お年玉帳の保存形式：localStorage のキー "otoshidama"
       中身は [ {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}, … ]（新しい300件まで）
       キーの名前は roulette-core.js と home.js の BOOK_KEY の2か所にあるので、変えるなら両方
