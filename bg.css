@@ -1,17 +1,45 @@
-/* bg.css：背景（富士山・飾り・花びら）の見た目。形や配置は bg.js */
+/* bg.css：共通の背景（富士山・飾り・花びら）の見た目。形や配置は bg.js
+   home.html と roulette2.html の両方が読み込むので、2つのページで使う「共通の色」もここに置いている */
+
+/* ===== 共通の色（var(--c-outline) のようにして使う） ===== */
+:root{
+  --c-outline:#3a2a20;      /* こげ茶：絵や枠の輪郭線、文字 */
+  --c-paper:#fff8ea;        /* クリーム色：和紙・ふせん */
+  --c-paper-80:#fff8eacc;   /* クリーム色（少し透ける） */
+  --c-paper-93:#fff8eaee;   /* クリーム色（ほんの少し透ける） */
+  --c-red:#b3202a;          /* お正月の赤 */
+  --c-red-deep:#c4161c;     /* こい赤：提灯 */
+  --c-navy:#1f3a5f;         /* 紺：サイコロ・どんぶり */
+  --c-wood:#c98a4b;         /* 木の色：おみくじの箱 */
+  --c-gold-light:#f1dca0;   /* 金（明るい） */
+  --c-gold-dark:#b8923f;    /* 金（暗い） */
+  --c-gold-text:#2a1c00;    /* 金の上に書く文字 */
+  --c-night:#0c0c10;        /* カジノの黒 */
+}
+
+/* ===== 背景の入れ物（画面いっぱい、いちばん奥。タップは下に通す） ===== */
 #bg{position:fixed;inset:0;z-index:0;pointer-events:none}
 #bg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#bg svg *{stroke:#3a2a20;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-#bg .ns,#bg .ns *{stroke:none}
+#bg svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#bg .ns,#bg .ns *{stroke:none}   /* ns = 線なし */
+
+/* ===== ゆらゆら揺れる飾り（凧・しめ縄・風鈴。roulette.css の提灯もこの sway を使う） ===== */
 #bg .sway{animation:sway 4s ease-in-out infinite alternate}
 #bg .slow{animation-duration:7s}
 @keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
-#kite{transform-origin:285px 70px}#shime{transform-origin:180px 20px}
+#kite{transform-origin:285px 70px}
+#shime{transform-origin:180px 20px}
+/* タップできる飾り（風鈴・鏡餅） */
 #bell{transform-origin:120px 36px;pointer-events:auto;cursor:pointer}
 #mochi{transform-box:fill-box;transform-origin:50% 100%;pointer-events:auto;cursor:pointer}
 #mochi.boing{animation:boing .7s}
 @keyframes boing{20%{transform:scale(1.25,.7)}45%{transform:scale(.85,1.2)}70%{transform:scale(1.08,.94)}}
+
+/* ===== 降ってくるもの（花びら・雪。roulette-core.js の「福」の文字もこの .p を使う） ===== */
 .p{position:fixed;top:-20px;pointer-events:none;z-index:10;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(360deg)}}
+
+/* カジノテーマでは背景を出さない */
 body[data-theme=casino] #bg,body[data-theme=casino] .p{display:none}
+/* 「動きを減らす」設定の人には、揺れや落下を止める */
 @media (prefers-reduced-motion:reduce){#bg .sway,.p{animation:none}}

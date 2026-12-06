@@ -1,32 +1,52 @@
-/* home.css：ホーム画面の見た目（メニュー・お年玉帳）。背景の飾りは bg.css */
-:root{--ink:#3a2a20}
+/* home.css：ホーム画面（home.html）の見た目（メニュー・お年玉帳）。背景の飾りは bg.css
+   共通の色（--c-outline など）は bg.css の :root にある */
+
+/* ===== 変数：角丸と線（このページだけで使う） ===== */
+:root{
+  --radius-l:18px;                         /* 大きい角丸（タイトル・メニュー・帳面） */
+  --radius-m:14px;                         /* 小さいボタン */
+  --line:2.5px solid var(--c-outline);     /* ふつうの太さの輪郭線 */
+}
+
+/* ===== ページ全体 ===== */
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;color:var(--ink);overflow-x:hidden;
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;color:var(--c-outline);overflow-x:hidden;
   font-family:"Yomogi","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;user-select:none;-webkit-user-select:none;
   background:repeating-radial-gradient(circle at 50% 110%,transparent 0 24px,rgba(179,32,42,.07) 24px 26px),linear-gradient(#fbf3e2,#efdfbf)}
-h1{margin:14px 0 4px;font-size:clamp(24px,7vw,32px);font-weight:400;color:#b3202a;letter-spacing:.08em;text-align:center}
-svg *{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.menu{display:flex;gap:10px;margin:16px 0 8px;width:min(100vw,480px);justify-content:space-around;padding:0 8px}
-.menu a{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--ink);font-size:15px;
+/* タイトル（ふせん風。タップは背景の飾りに通す） */
+h1{margin:72px 0 4px;font-size:clamp(24px,7vw,32px);font-weight:400;color:var(--c-red);letter-spacing:.08em;text-align:center;
+  pointer-events:none;position:relative;z-index:1;background:var(--c-paper-80);border:var(--line);border-radius:var(--radius-l);padding:2px 18px}
+svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== メニュー（6つの遊び。3つずつ2段、ゆらゆら揺れる） ===== */
+/* 並びの入れ物はタップを背景に通し、ボタン（a）だけタップできるようにしている */
+.menu{display:flex;flex-wrap:wrap;gap:8px 4px;margin:16px 0 8px;width:min(100vw,480px);justify-content:space-around;padding:0 8px;
+  position:relative;z-index:1;pointer-events:none}
+.menu a{display:flex;flex-direction:column;align-items:center;gap:4px;width:31%;padding:8px 4px;text-decoration:none;text-align:center;color:var(--c-outline);font-size:13px;
+  background:var(--c-paper-80);border:var(--line);border-radius:var(--radius-l);pointer-events:auto;
   animation:wob 3s ease-in-out infinite alternate}
-.menu a:nth-child(2){animation-delay:.6s}.menu a:nth-child(3){animation-delay:1.2s}
+.menu a:nth-child(2){animation-delay:.6s}
+.menu a:nth-child(3){animation-delay:1.2s}
 .menu a:active{transform:scale(.92)}
-.menu svg{width:min(26vw,104px);height:auto}
+.menu svg{width:min(22vw,82px);height:auto}
 @keyframes wob{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
-#book{font:inherit;font-size:17px;color:var(--ink);background:#fff8ea;border:2.5px solid var(--ink);border-radius:20px;padding:8px 22px;margin:6px 0 24px;cursor:pointer}
+
+/* ===== お年玉帳 ===== */
+#book{position:relative;z-index:1;font:inherit;font-size:17px;color:var(--c-outline);background:var(--c-paper);border:var(--line);border-radius:20px;padding:8px 22px;margin:6px 0 24px;cursor:pointer}
+/* 画面を暗くして、真ん中に帳面を出す（.on のときだけ見える） */
 #ov{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 #ov.on{display:flex}
-#sheet{background:#fff8ea;border:3px solid var(--ink);border-radius:18px;width:min(92vw,420px);max-height:80dvh;overflow:auto;padding:16px}
-#sheet h2{margin:0 0 6px;color:#b3202a;font-weight:400}
-#sheet li{list-style:none;border-bottom:1px dashed #3a2a2055;padding:4px 0;font-size:15px}
+#sheet{background:var(--c-paper);border:3px solid var(--c-outline);border-radius:var(--radius-l);width:min(92vw,420px);max-height:80dvh;overflow:auto;padding:16px}
+#sheet h2{margin:0 0 6px;color:var(--c-red);font-weight:400}
 #sheet ul{padding:0;margin:8px 0}
-.row{display:flex;gap:8px;justify-content:flex-end}
-.row button{font:inherit;border:2px solid var(--ink);background:#fff;border-radius:14px;padding:5px 14px;cursor:pointer}
-@media (prefers-reduced-motion:reduce){.menu a{animation:none}}
-h1{margin-top:72px;pointer-events:none;position:relative;z-index:1;background:#fff8eacc;border:2.5px solid var(--ink);border-radius:18px;padding:2px 18px}
-.menu,#book{position:relative;z-index:1}.menu{pointer-events:none}
-.menu a{pointer-events:auto;background:#fff8eacc;border:2.5px solid var(--ink);border-radius:18px;padding:8px 4px}
-.menu{gap:4px}.menu a{font-size:13px;text-align:center}.menu svg{width:min(19vw,88px)}
+#sheet li{list-style:none;border-bottom:1px dashed #3a2a2055;padding:4px 0;font-size:15px}
+/* 日ごとの棒グラフ：[日付][棒][金額] の3列 */
 .bar{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:6px;font-size:13px;margin:4px 0}
-.bar i{display:block;height:12px;border-radius:6px;background:#b3202a;border:1.5px solid #3a2a20}.bar em{font-style:normal}
-.menu{flex-wrap:wrap;row-gap:8px}.menu a{width:31%}.menu svg{width:min(22vw,82px)}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--c-red);border:1.5px solid var(--c-outline)}
+.bar em{font-style:normal}
+/* 「ぜんぶ消す」「とじる」 */
+.row{display:flex;gap:8px;justify-content:flex-end}
+.row button{font:inherit;border:2px solid var(--c-outline);background:#fff;border-radius:var(--radius-m);padding:5px 14px;cursor:pointer}
+
+/* 「動きを減らす」設定の人には、メニューを揺らさない */
+@media (prefers-reduced-motion:reduce){.menu a{animation:none}}
