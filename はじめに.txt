@@ -2,11 +2,15 @@
 ==================================
 
 スマホ向けの自作ゲームサイトです。HTML / CSS / JavaScript だけで動きます（ビルドなし・外部ライブラリなし）。
-VS Code の Live Server で home.html を開いてください。
+VS Code の Live Server で index.html（入り口）か home.html を開いてください。
 
 
 ■ ファイルの一覧
 ----------------------------------
+【入り口（SNS から来た人が最初に見るページ）】
+  index.html         ルーレット1つだけ。挑戦回数・大当たりの確率・Xでシェア・ほかの遊びへのリンク
+                     見た目は roulette.css の「入り口のページ」（body[data-page=top]）、動きは roulette-*.js を共用
+
 【ホーム】
   home.html          ホーム画面。6つの遊びのメニューと「お年玉帳」
   home.css           ホーム画面の見た目
@@ -41,7 +45,10 @@ VS Code の Live Server で home.html を開いてください。
   お祭りの花火などの間かく … roulette-extra.js の FESTIVAL
   色 ………………………… 共通の色は bg.css の :root、テーマの色は roulette.css の body[data-theme=…]
   角丸・影 …………………… roulette.css / home.css の :root（--radius-*、--shadow-*）
-  ボタンの最低の高さ ……… bg.css の --tap-min（44px。指で押しやすい大きさ）
+  シェアの文・公開URL …… roulette-extra.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG・PLAY_VERB
+  保存画像の中身 ………… roulette-extra.js の saveResultImage（大きさは SAVE_IMAGE）
+  確率の表示 ……………… 自動（あたり表・入り口の挑戦表は、賞金表から chances() で計算）
+  ボタンの最低の高さ ………bg.css の --tap-min（44px。指で押しやすい大きさ）
   舞台の幅 …………………… roulette.css の body[data-theme=wa] .pane の width（どの遊びも同じ幅）
   背景の飾りの位置 ………… bg.js の SVG（凧・風鈴は translate(…) の数字で動かせる）
 
@@ -70,6 +77,10 @@ VS Code の Live Server で home.html を開いてください。
   ・お年玉帳の保存形式：localStorage のキー "otoshidama"
       中身は [ {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}, … ]（新しい300件まで）
       キーの名前は roulette-core.js と home.js の BOOK_KEY の2か所にあるので、変えるなら両方
+  ・挑戦の記録：localStorage のキー "otoshidama-stats"（roulette-core.js の STATS_KEY）
+      中身は { wheel:{plays:回数, hits:{"10000円":回数,…}}, … }。確定モードと「もう一回」は数えない
+      ないときは、お年玉帳から作り直す（お年玉帳の形は変えていない）
+  ・index.html にない部品（スロットのボタンなど）があっても動くよう、ボタンは onClick() でつけている
   ・遊びの名前の一覧 GAME_NAMES も、roulette-core.js と home.js の2か所にある
   ・カジノテーマ（URL に ?th=casino をつけると出る）は今は使っていないが、あとで使うので消さない
   ・提灯のゆれ（@keyframes sway）と降ってくる文字（.p）は bg.css にある。roulette 側も使っている
