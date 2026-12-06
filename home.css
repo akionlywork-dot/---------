@@ -15,15 +15,15 @@ body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:c
   background:repeating-radial-gradient(circle at 50% 110%,transparent 0 24px,rgba(179,32,42,.07) 24px 26px),linear-gradient(#fbf3e2,#efdfbf)}
 /* タイトル（ふせん風。タップは背景の飾りに通す） */
 h1{margin:72px 0 4px;font-size:clamp(24px,7vw,32px);font-weight:400;color:var(--c-red);letter-spacing:.08em;text-align:center;
-  pointer-events:none;position:relative;z-index:1;background:var(--c-paper-80);border:var(--line);border-radius:var(--radius-l);padding:2px 18px}
+  pointer-events:none;position:relative;z-index:1;background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 18px}
 svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 
 /* ===== メニュー（6つの遊び。3つずつ2段、ゆらゆら揺れる） ===== */
 /* 並びの入れ物はタップを背景に通し、ボタン（a）だけタップできるようにしている */
 .menu{display:flex;flex-wrap:wrap;gap:8px 4px;margin:16px 0 8px;width:min(100vw,480px);justify-content:space-around;padding:0 8px;
   position:relative;z-index:1;pointer-events:none}
-.menu a{display:flex;flex-direction:column;align-items:center;gap:4px;width:31%;padding:8px 4px;text-decoration:none;text-align:center;color:var(--c-outline);font-size:13px;
-  background:var(--c-paper-80);border:var(--line);border-radius:var(--radius-l);pointer-events:auto;
+.menu a{display:flex;flex-direction:column;align-items:center;gap:4px;width:31%;padding:8px 4px;text-decoration:none;text-align:center;color:var(--c-outline);font-size:clamp(13px,3.8vw,15px);white-space:nowrap;
+  background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);pointer-events:auto;
   animation:wob 3s ease-in-out infinite alternate}
 .menu a:nth-child(2){animation-delay:.6s}
 .menu a:nth-child(3){animation-delay:1.2s}

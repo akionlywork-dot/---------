@@ -51,7 +51,7 @@ h1,.pane,#res,#st{position:relative;z-index:1}
 #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;padding:8px 10px 0;z-index:5}
 #bar .row1{display:flex;gap:8px;align-items:center;justify-content:space-between;width:min(94vw,420px)}
 .dock,.pill{background:#0c0c10d9;border:1.5px solid var(--gold);color:var(--gold);box-shadow:var(--shadow-pill)}
-body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper-93);border:var(--line);color:var(--c-outline)}
+body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);border:var(--line);color:var(--c-outline)}
 .pill{font:inherit;font-size:14px;border-radius:var(--radius-pill);padding:7px 14px;text-decoration:none;cursor:pointer;line-height:1.2;
   min-height:var(--tap-min);min-width:var(--tap-min);display:inline-flex;align-items:center;justify-content:center}
 .pill[hidden]{display:none}   /* 上の display があると hidden が効かなくなるので、隠すときはこちら */
@@ -151,7 +151,7 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper-93)
 #res{min-height:1.5em;font-size:clamp(22px,6.4vw,32px);font-weight:800;color:var(--title);text-align:center;padding:0 10px;letter-spacing:.06em}
 #res.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
-#st,#hint{font-size:14px;opacity:.85}
+#st,#hint{font-size:15px}
 #save{position:relative;z-index:1}
 #cf{position:fixed;inset:0;pointer-events:none;z-index:9}   /* 紙吹雪のキャンバス */
 /* あたり表：ふだんは隠れていて、「あたり表」ボタンで下から出る */
@@ -172,7 +172,7 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper-93)
 
 /* ===== お正月テーマ：共通背景の上でも読める「ふせん」風の表示と、紅白幕つきの舞台 ===== */
 body[data-theme=wa]{font-family:"Yomogi","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
-body[data-theme=wa] h1,body[data-theme=wa] #res,body[data-theme=wa] #st,body[data-theme=wa] #hint{background:var(--c-paper-80);border:var(--line);border-radius:var(--radius-l);padding:2px 16px}
+body[data-theme=wa] h1,body[data-theme=wa] #res,body[data-theme=wa] #st,body[data-theme=wa] #hint{background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 16px}
 body[data-theme=wa] #res:empty,body[data-theme=wa] #st:empty,body[data-theme=wa] #hint:empty{visibility:hidden}   /* 空のふせんは見せない */
 body[data-theme=wa] #wheel{box-shadow:0 0 0 3px var(--c-outline)}
 body[data-theme=wa] #pay{background:var(--c-paper-93);border:var(--line)}
