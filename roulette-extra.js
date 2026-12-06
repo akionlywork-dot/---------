@@ -254,3 +254,9 @@ document.querySelectorAll("[data-m]").forEach(b => {
   b.querySelector(".ic").textContent = "🔒";
   b.title = Release.lockText(b.dataset.m);
 });
+
+// 上のメニュー（#bar）は画面に固定なので、その高さぶんページの上をあける。
+// ふだんは 172px（roulette.css）。文字が大きい設定でメニューが高くなったときだけ、そのぶん広げる
+if (window.ResizeObserver) new ResizeObserver(() => {
+  document.body.style.paddingTop = Math.max(172, $("bar").offsetHeight + 12) + "px";
+}).observe($("bar"));

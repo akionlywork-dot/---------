@@ -66,9 +66,9 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 .seg button.on{color:var(--btn-text)}
 .seg .ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0003;font-size:12px}
 /* 6つの遊びのメニュー #seg は 3列×2段。枠の位置は core.js の setMode が --col（列）と --row（段）で決める */
-#seg{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;width:min(94vw,400px);border-radius:24px;overflow:visible}
+#seg{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr;width:min(94vw,400px);border-radius:24px;overflow:visible}
 #seg::before{width:calc((100% - 6px)/3);height:calc((100% - 6px)/2);bottom:auto;border-radius:19px;transform:translate(calc(var(--col,0)*100%),calc(var(--row,0)*100%))}
-#seg button{font-size:14px;padding:10px 2px;border-radius:19px;gap:4px;min-height:var(--tap-min)}
+#seg button{font-size:14px;padding:10px 2px;border-radius:19px;gap:4px;min-height:var(--tap-min);white-space:normal;line-height:1.15;min-width:0}   /* 文字が大きい設定でも、はみ出さずに折り返す */
 #seg button.locked{opacity:.45}   /* まだ解放されていない遊び（押すと解放日が出る） */
 
 /* ===== ① ルーレット ===== */

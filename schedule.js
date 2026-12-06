@@ -108,7 +108,10 @@ const Release = (function () {
 
   // 解放されたばかりの遊び（解放日とその次の日）。なければ null
   function newest(){
-    const g = GAME_LIST.slice().reverse().find(x => x.open && isOpen(x.id) && (today() - dateOf(x.open)) / DAY < 2);
+    const g = GAME_LIST.slice().reverse().find(x => {
+      const since = x.open ? (today() - dateOf(x.open)) / DAY : -1;   // 解放日から何日たったか
+      return isOpen(x.id) && since >= 0 && since < 2;
+    });
     return g ? g.id : null;
   }
 

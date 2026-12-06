@@ -95,9 +95,10 @@ function renderStamps(){
   const cells = days.map(d => {
     const [, m, day] = d.split("-").map(Number);
     const cls = got.includes(d) ? "got" : d === today ? "today" : d < today ? "miss" : "";
-    return `<li class="${cls}"><span>${m}/${day}</span></li>`;
+    return `<li class="${cls}" title="${m}/${day}"><span>${day}</span></li>`;   // 日にちだけ出す（月は見出しに）
   }).join("");
-  $("stamps").innerHTML = `<h2>来場スタンプ <small>${count} / ${days.length}</small></h2>
+  const [, firstMonth] = days[0].split("-").map(Number);
+  $("stamps").innerHTML = `<h2>来場スタンプ <small>${firstMonth}月　${count} / ${days.length}</small></h2>
     <ol class="stampgrid">${cells}</ol>
     <p class="title">${title ? `称号：<b>${title.title}</b>` : "まだ称号はありません"}${nextTitle ? `<br><small>あと${nextTitle.count - count}個で「${nextTitle.title}」</small>` : ""}</p>`;
 }

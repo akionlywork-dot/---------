@@ -22,7 +22,7 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 /* 並びの入れ物はタップを背景に通し、ボタン（a）だけタップできるようにしている */
 .menu{display:flex;flex-wrap:wrap;gap:8px 4px;margin:16px 0 8px;width:min(100vw,480px);justify-content:space-around;padding:0 8px;
   position:relative;z-index:1;pointer-events:none}
-.menu a{display:flex;flex-direction:column;align-items:center;gap:4px;width:31%;padding:8px 4px;text-decoration:none;text-align:center;color:var(--c-outline);font-size:clamp(13px,3.8vw,15px);white-space:nowrap;
+.menu a{display:flex;flex-direction:column;align-items:center;gap:4px;width:31%;padding:8px 4px;text-decoration:none;text-align:center;color:var(--c-outline);font-size:clamp(13px,3.8vw,15px);line-height:1.25;overflow-wrap:anywhere;
   background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);pointer-events:auto;
   animation:wob 3s ease-in-out infinite alternate}
 .menu a:nth-child(2){animation-delay:.6s}
@@ -83,8 +83,8 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 
 /* 挑戦の記録 */
 .tries b{font-size:34px;color:var(--c-red);line-height:1.1}
-.bigs{list-style:none;margin:4px 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
-.bigs li{display:flex;align-items:baseline;gap:4px;font-size:13px;border-top:1px dashed #3a2a2055;padding-top:3px;white-space:nowrap}
+.bigs{list-style:none;margin:4px 0 8px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}   /* minmax(0,…)：文字が大きくても列が広がらない */
+.bigs li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 4px;font-size:13px;border-top:1px dashed #3a2a2055;padding-top:3px}   /* せまいときは折り返す */
 .bigs b{font-size:15px}
 .bigs span{opacity:.75}
 .bigs em{margin-left:auto;font-style:normal;font-weight:700}
@@ -93,7 +93,7 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 
 /* 来場スタンプ：7列×3段。押した日は赤いハンコ、今日は枠が赤い */
 .stampgrid{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.stampgrid li{aspect-ratio:1;display:grid;place-items:center;border:1.5px dashed #3a2a2066;border-radius:50%;font-size:11px;color:#3a2a20aa}
+.stampgrid li{aspect-ratio:1;display:grid;place-items:center;border:1.5px dashed #3a2a2066;border-radius:50%;font-size:13px;color:#3a2a20aa;min-width:0}
 .stampgrid li.today{border:2px solid var(--c-red);color:var(--c-red)}
 .stampgrid li.miss{opacity:.4}
 .stampgrid li.got{border:2px solid var(--c-red);background:radial-gradient(circle,#e4574b 55%,#c4161c);color:var(--c-paper);transform:rotate(-8deg)}
