@@ -35,6 +35,9 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   bg.js              共通の背景（富士山・門松・鏡餅など）。鏡餅・風鈴の音も SE.play で鳴らす
   bg.css             共通の背景の見た目と、2つのページで使う共通の色（--c-outline など）
 
+  ogp.png            Xなどにリンクを貼ったときに出る画像（1200×630）。index.html の og:image で指定
+  tools/ogp-image.html  ogp.png の「もと」。文字を変えたら、中に書いた手順でスクリーンショットを撮り直す
+
   はじめに.txt       このファイル
 
 
@@ -58,6 +61,8 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   効果音の大きさ ………… sound.js の SOUNDS の vol（音ごと）と、VOLUME_WOBBLE / PITCH_WOBBLE（毎回のゆらぎ）
   効果音をファイルにする … sounds/ に 名前.mp3 を置く（くわしくは sounds/さがす音の一覧.txt）
   公開URL・キャッチコピー … schedule.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG
+                              ★公開URLは index.html の og:url・og:image（YOUR-NAME… の2か所）にも書く（合計3か所）
+  Xのカード表示 …………… index.html の <head> の og:〜 / twitter:card、画像は ogp.png
   シェアの文 ……………… 遊ぶ画面は roulette-extra.js の shareText と PLAY_VERB、ホームは home.js の renderRecord
   来場スタンプ …………… schedule.js の STAMP_FROM / STAMP_TO（期間）と STAMP_TITLES（称号）
   今日の運勢の文章 ……… fortune.js（出やすさは levels の w）
@@ -117,3 +122,19 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   ?preview=1                … まだの遊びも全部遊べる（?preview=0 でもとに戻す）
   ?today=2026-12-15         … 今日がその日だとして、解放の見た目を確認する（?today=0 でもとに戻す）
   ※ 解放はスマホの時計で決まるので、端末の日付を変えれば先に遊べてしまう（お金はかからないので、それでよしとしている）
+
+
+■ 公開したあとの確認（Xのカード表示）
+----------------------------------
+  1. ブラウザで 公開URL/ogp.png を開いて、画像が出るか
+  2. ホームで右クリック →「ページのソースを表示」で、og:url・og:image が本当のURLになっているか
+  3. Xの投稿画面にURLを貼る（投稿しなくてよい）→ 画像つきのカードが出るか
+  ※ Xはカードを覚えておくので、画像を変えても すぐには変わらないことがある
+    （そのときは URL の後ろに ?v=2 などをつけて貼ると、新しいものとして読まれる）
+
+
+■ 文字の大きさ（スマホの設定で文字を大きくしている人向け）
+----------------------------------
+  ・bg.css の text-size-adjust:100% で、横向きにしたとき勝手に文字が大きくなるのを止めている
+  ・本人が設定で大きくした文字は、そのまま大きく出す（読みやすさのため、止めない）
+  ・文字が1.5倍でも、幅 360 / 390 / 430 で はみ出さないことを確かめた（パソコンのChromeで再現して確認）
