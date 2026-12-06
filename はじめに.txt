@@ -39,6 +39,9 @@ VS Code の Live Server で home.html を開いてください。
   お祭りの花火などの間かく … roulette-extra.js の FESTIVAL
   色 ………………………… 共通の色は bg.css の :root、テーマの色は roulette.css の body[data-theme=…]
   角丸・影 …………………… roulette.css / home.css の :root（--radius-*、--shadow-*）
+  ボタンの最低の高さ ……… bg.css の --tap-min（44px。指で押しやすい大きさ）
+  舞台の幅 …………………… roulette.css の body[data-theme=wa] .pane の width（どの遊びも同じ幅）
+  背景の飾りの位置 ………… bg.js の SVG（凧・風鈴は translate(…) の数字で動かせる）
 
 
 ■ 1回遊ぶときの流れ（6つの遊びで共通）
