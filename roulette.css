@@ -163,7 +163,9 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 #pay.on{display:block}
 #pay table{border-collapse:collapse;width:100%;margin-top:4px}
 #pay td{padding:4px 6px;border-bottom:1px dashed #8886;vertical-align:middle}
-#pay td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+#pay td:nth-last-child(2){font-weight:800;white-space:nowrap}             /* 金額（確率の1つ左） */
+#pay td.odds{text-align:right;white-space:nowrap;font-weight:400}       /* 確率（1/10000 など） */
+#pay tr.th td{font-size:12px;font-weight:400;opacity:.7;border-bottom-style:solid}   /* 見出しの行 */
 #pay small{opacity:.75}
 #pay::after{content:"タップでとじる";display:block;margin-top:4px;text-align:center;font-size:12px;opacity:.6}   /* 閉じ方の案内 */
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--c-outline);margin-right:3px;vertical-align:-1px}   /* ガラポンの玉の色見本 */

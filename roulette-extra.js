@@ -83,27 +83,37 @@ function showCutin(){
 // ============================================================
 // あたり表（今の遊びとテーマに合わせて中身を作る）
 // ============================================================
+// 確率はすべて賞金表（items / GAMES）から自動で計算する（chances / oddsByAmount は roulette-core.js）
 function renderPay(){
-  const symbols = THEMES[theme].sym, game = GAMES[mode], table = game.table;
-  const levelHtml = `<br><small>むずかしさ：${game.level}</small>`;
-  const real = table.filter(x => x.t !== "もう一回");
-  const amounts = [...new Set(real.map(x => x.t))].sort((a, b) => parseInt(b) - parseInt(a));   // 金額を大きい順に（同じものは1つに）
-  const keep = text => `<span class="nowrap">${text}</span>`;   // このかたまりの途中では改行しない
+  const symbols = THEMES[theme].sym, game = GAMES[mode], table = game.table, p = chances(table);
+  const odds = k => `<td class="odds">${oddsText(p[k], !!table[k].oneIn)}</td>`;   // 1行ずつの確率のマス
+  const head = (title, first) => `<b>${title}</b><br><small>むずかしさ：${game.level}</small>${luckNote()}`
+    + `<table><tr class="th"><td>${first}</td>${first === "金額" ? "" : "<td>金額</td>"}<td class="odds">確率</td></tr>`;
+  const foot = text => `</table><small>${text}</small><br><small>※「惜しい！」の演出は見せ方だけで、確率とは関係ありません</small>`;
   let html;
   if (mode === "slot") {
     const label = k => /^t\d$/.test(k) ? `${symbols[+k[1]]} ${symbols[+k[1]]} ${symbols[+k[1]]}`
       : k === "pair" ? "同じ絵柄が2つ" : k === "again" ? "↻ ↻ ↻" : "ばらばら";
-    html = `<b>あたり表</b>${levelHtml}<table>${table.map(x => `<tr><td>${label(x.k)}</td><td>${x.t}</td></tr>`).join("")}</table>`;
+    html = head("あたり表", "絵柄") + table.map((x, k) => `<tr><td>${label(x.k)}</td><td>${x.t}</td>${odds(k)}</tr>`).join("") + foot("3つそろった絵柄の金額");
   }
   else if (mode === "dice") {
     const roleCell = role => ROLE[role][0] + (ROLE[role][1] ? `<br><small>${ROLE[role][1]}</small>` : "");
-    html = `<b>チンチロの役と金額</b>${levelHtml}<table>${table.map(x => `<tr><td>${roleCell(x.role)}</td><td>${x.t}</td></tr>`).join("")}</table>`;
+    html = head("チンチロの役と金額", "役") + table.map((x, k) => `<tr><td>${roleCell(x.role)}</td><td>${x.t}</td>${odds(k)}</tr>`).join("") + foot("「目なし」はふり直し");
   }
-  else if (mode === "kuji") html = `<b>運勢と金額</b>${levelHtml}<br>${real.map(x => keep(`${x.f} ${x.t}`)).join(" ＞ ")}<br><small>「もう一回」が出たら、ひき直し</small>`;
-  else if (mode === "gara") html = `<b>玉の色と金額</b>${levelHtml}<br>${table.map(x => keep(`<span class="dot" style="background:${ballColor(x.t)}"></span>${x.t}`)).join("　")}<br><small>出てきた玉の金額がもらえる</small>`;
-  else if (mode === "card") html = `<b>あたり表</b>${levelHtml}<br>3枚から1枚えらぶ。めくった金額がもらえる<br>${amounts.map(keep).join(" ＞ ")}<br><small>「もう一回」が出たら、えらび直し</small>`;
-  else html = `<b>あたり表</b>${levelHtml}<br>${amounts.map(keep).join(" ＞ ")}<br><small>針が止まったマスの金額。「もう一回」は自動でもう一度回る</small>`;
+  else if (mode === "kuji") html = head("運勢と金額", "運勢") + table.map((x, k) => `<tr><td>${x.f}</td><td>${x.t === "もう一回" ? "ひき直し" : x.t}</td>${odds(k)}</tr>`).join("") + foot("ひいた運勢の金額がもらえる");
+  else if (mode === "gara") html = head("玉の色と金額", "玉") + table.map((x, k) => `<tr><td><span class="dot" style="background:${ballColor(x.t)}"></span></td><td>${x.t}</td>${odds(k)}</tr>`).join("") + foot("出てきた玉の金額がもらえる");
+  else {   // ルーレットとカードは、同じ金額をまとめて出す
+    const rows = oddsByAmount(table).map(x => `<tr><td>${x.t}</td><td class="odds">${x.text}</td></tr>`).join("");
+    html = head("あたり表", "金額") + rows + foot(mode === "card" ? "3枚から1枚えらぶ。めくった金額がもらえる。「もう一回」はえらび直し" : "針が止まったマスの金額。「もう一回」は自動でもう一度回る");
+  }
   $("pay").innerHTML = html;
+}
+
+// 合言葉のモード中なら、あたり表に一言そえる
+function luckNote(){
+  if (isKakutei()) return `<br><small>★確定モード中：いつも ${topPrize(GAMES[mode].table).t}（下の確率は ふつうのとき）</small>`;
+  if (luckMode === "sweet") return "<br><small>ちょいあまモード中（1000〜5000円の確率が上がっている）</small>";
+  return "";
 }
 
 // ============================================================
@@ -156,6 +166,8 @@ function setLuckMode(name){
   document.body.classList.toggle("kakutei", isKakutei());   // 虹色（roulette.css の body.kakutei）
   showMessage(MODE_MESSAGES[name]);
   setFestival(isKakutei());
+  renderPay();                    // あたり表・確率の表示を、新しいモードに合わせる
+  onChange.forEach(fn => fn());
   if (isKakutei()) { showCutin(); fireworks(3); }           // 斜めの文字は、確定にした最初の1回だけ
   if (navigator.vibrate) navigator.vibrate(60);
 }

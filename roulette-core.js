@@ -379,20 +379,22 @@ function oddsText(p, exact){
   return "約1/" + Math.round(1 / p);
 }
 
-// 大当たり（BIG_PRIZE_YEN 以上）の金額と確率の一覧を、大きい順に作る（同じ金額の行は確率を足す）
-// 戻り値の例：[ {t:"10000円", p:0.0001, text:"1/10000"}, … ]
-function bigPrizeOdds(table, luck = luckMode){
+// 金額ごとの確率の一覧を、大きい順に作る（同じ金額の行は確率を足す）
+// 戻り値の例：[ {t:"10000円", p:0.0001, text:"1/10000"}, {t:"100円", p:0.66, text:"約66%"}, … ]
+function oddsByAmount(table, luck = luckMode){
   const p = chances(table, luck), list = [];
   table.forEach((prize, k) => {
-    if (yenOf(prize) < BIG_PRIZE_YEN) return;
     const same = list.find(x => x.t === prize.t);
     if (same) { same.p += p[k]; same.exact = false; }
     else list.push({t:prize.t, p:p[k], exact:!!prize.oneIn});
   });
-  list.sort((a, b) => yenOf(b) - yenOf(a));
+  list.sort((a, b) => yenOf(b) - yenOf(a));   // 「もう一回」と「0円」は 0 として最後のほうへ
   list.forEach(x => x.text = oddsText(x.p, x.exact));
   return list;
 }
+
+// 大当たり（BIG_PRIZE_YEN 以上）だけの一覧
+const bigPrizeOdds = (table, luck = luckMode) => oddsByAmount(table, luck).filter(x => yenOf(x) >= BIG_PRIZE_YEN);
 
 // 真ん中に大きく文字を出す（ポンと飛び出す動き付き）
 function showMessage(text){
