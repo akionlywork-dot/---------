@@ -9,10 +9,11 @@
 <link rel="stylesheet" href="bg.css">
 </head>
 <body>
+<!-- 背景と音の準備。ほかの部品より先に動かすので、body のいちばん最初に置く -->
 <script src="bg.js"></script>
 <h1>あけまして おめでとう</h1>
 
-
+<!-- 6つの遊びのメニュー。?m= で、どの遊びを開くかを roulette2.html に伝える -->
 <nav class="menu">
   <a href="roulette2.html?m=wheel"><svg viewBox="0 0 90 90"><path d="M26 34 Q45 20 64 34 L74 80 Q45 90 16 80Z" fill="#e4574b"/><path d="M30 34 Q45 44 60 34" fill="none"/><path d="M36 28 Q45 14 54 28" fill="#e4574b"/><text x="45" y="72" text-anchor="middle" font-size="30" fill="#fff" stroke="none" font-family="Yomogi,sans-serif">福</text></svg>福袋ルーレット</a>
   <a href="roulette2.html?m=slot"><svg viewBox="0 0 90 90"><rect x="26" y="34" width="38" height="52" rx="4" fill="#c98a4b"/><rect x="36" y="34" width="18" height="6" fill="#5a3a1c"/><rect x="42" y="8" width="6" height="34" rx="2" fill="#f4e3b8" transform="rotate(8 45 25)"/><rect x="42" y="8" width="6" height="9" fill="#e4574b" transform="rotate(8 45 25)"/><text x="45" y="72" text-anchor="middle" font-size="22" fill="#fff8ea" stroke="none" font-family="Yomogi,sans-serif">籤</text></svg>スロット</a>
@@ -23,6 +24,7 @@
 </nav>
 <button id="book">お年玉帳をひらく</button>
 
+<!-- お年玉帳（ov=暗い幕, sheet=帳面, sum=合計, chart=日ごとのグラフ, list=最近の記録） -->
 <div id="ov"><div id="sheet"><h2>お年玉帳</h2><div id="sum"></div><div id="chart"></div><ul id="list"></ul><div class="row"><button id="clr">ぜんぶ消す</button><button id="cls">とじる</button></div></div></div>
 
 <script src="home.js"></script>
