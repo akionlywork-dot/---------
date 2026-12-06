@@ -69,6 +69,7 @@ const WHEEL = {                    // ルーレット盤の絵（キャンバス
   bulbs: 24,                       // 盤のまわりの電球の数
 };
 
+const LONG_MESSAGE = 12;           // 結果の文がこの文字数より長いと、小さめの文字で出す
 const AGAIN_DELAY = 1300;          // 「もう一回」が出てから、引き直すまでの待ち時間（ミリ秒）
 const CELEBRATE = {                // 金額ごとのお祝いの大きさ。confetti=紙吹雪の数, fireworks=花火の数, fuku=降る文字の数
   big:    { minYen:3000, confetti:260, fireworks:6, fuku:16 },
@@ -343,7 +344,15 @@ function drawPrize(table = items){
 // 真ん中に大きく文字を出す（ポンと飛び出す動き付き）
 function showMessage(text){
   const el = $("res");
-  el.textContent = text;
+  // 「10000円」のような金額は途中で改行しないように、<span class="nowrap"> で包む
+  el.replaceChildren(...text.split(/(\d+円)/).filter(part => part !== "").map(part => {
+    if (!/^\d+円$/.test(part)) return part;
+    const span = document.createElement("span");
+    span.className = "nowrap";
+    span.textContent = part;
+    return span;
+  }));
+  el.classList.toggle("long", text.length > LONG_MESSAGE);   // 長い文は少し小さい文字にする（roulette.css の #res.long）
   el.classList.remove("pop");
   void el.offsetWidth;          // 一度リセットして、動きを最初からやり直させるおまじない
   el.classList.add("pop");
