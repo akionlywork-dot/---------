@@ -61,7 +61,7 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   効果音の大きさ ………… sound.js の SOUNDS の vol（音ごと）と、VOLUME_WOBBLE / PITCH_WOBBLE（毎回のゆらぎ）
   効果音をファイルにする … sounds/ に 名前.mp3 を置く（くわしくは sounds/さがす音の一覧.txt）
   公開URL・キャッチコピー … schedule.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG
-                              ★公開URLは index.html の og:url・og:image（YOUR-NAME… の2か所）にも書く（合計3か所）
+                              ★公開URLは index.html の og:url・og:image（2か所）にも書く（合計3か所）
   Xのカード表示 …………… index.html の <head> の og:〜 / twitter:card、画像は ogp.png
   シェアの文 ……………… 遊ぶ画面は roulette-extra.js の shareText と PLAY_VERB、ホームは home.js の renderRecord
   来場スタンプ …………… schedule.js の STAMP_FROM / STAMP_TO（期間）と STAMP_TITLES（称号）
