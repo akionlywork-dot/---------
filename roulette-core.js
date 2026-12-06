@@ -34,7 +34,7 @@ const GAMES = {
 };
 const yenOf=x=>parseInt(x.t)||0;                                             // 金額の数字
 const jp=tb=>tb.reduce((a,x)=>yenOf(x)>yenOf(a)?x:a,tb[0]);                    // いちばん大きい賞金（見せかけの大当たり）
-const rnd=n=>1+Math.random()*n|0, shuf=a=>a.slice().sort(()=>Math.random()-.5);
+const rnd=n=>1+Math.random()*n|0, shuf=a=>{ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [b[i],b[j]]=[b[j],b[i]]; } return b; };
 const N = items.length, A = 360 / N, rad = d => d * Math.PI / 180;
 const TH = {
   casino:{title:"ロイヤル お小遣いカジノ", sym:["7","◆","♠","♥","♣"], conf:["#d9b86c","#f1dca0","#fff6dc","#b8923f"]},
@@ -44,9 +44,9 @@ let theme = "casino", mode = "wheel", rot = 0, busy = false, spins = 0, total = 
 const MN={wheel:"ルーレット",slot:"スロット",card:"カード",gara:"ガラポン",kuji:"おみくじ",dice:"チンチロ"}; let last=null;
 
 // ---------- 見た目の切り替え ----------
-function setTheme(t){ theme=t; document.body.dataset.theme=t; $("ttl").textContent=TH[t].title;
+function setTheme(t){ if(!TH[t]) t="wa"; theme=t; document.body.dataset.theme=t; $("ttl").textContent=TH[t].title;
   document.querySelectorAll("[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===t)); if($("thseg")) $("thseg").style.setProperty("--i",t==="wa"?0:1); draw(); renderPay(); }
-function setMode(m){ if(busy)return; mode=m;
+function setMode(m){ if(busy||!GAMES[m])return; mode=m;
   document.querySelectorAll("[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
   ["wheel","slot","card","gara","kuji","dice"].forEach(x=>$("p-"+x).hidden = x!==m); $("res").textContent=""; if(m==="card")resetCards(); { const k=["wheel","slot","card","gara","kuji","dice"].indexOf(m); $("seg").style.setProperty("--c",k%3); $("seg").style.setProperty("--r",k/3|0); } renderPay(); }
 document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
@@ -76,18 +76,18 @@ function draw(){
 document.fonts.ready.then(draw);
 
 // ---------- 音（控えめなベル音） ----------
-let ac, mute=false;
-function beep(f,d,type="sine",v=.07,when=0){ if(mute||!ac)return;
+let ac;
+function beep(f,d,type="sine",v=.07,when=0){ if(sound.muted||!ac)return;
   const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+when; o.type=type; o.frequency.value=f;
   g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d); }
-const audio=()=>{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); };
+const audio=()=>{ ac=sound.getContext(); };
 const koto=(f,w=0)=>{ beep(f,.9,"triangle",.1,w); beep(f*2,.4,"sine",.04,w); };           // 琴
 const chime=n=>[587,784,880,1175,1568].slice(0,n||5).forEach((f,k)=>koto(f,k*.1));
 const don=(w=0)=>{ beep(110,.45,"sine",.25,w); beep(68,.55,"sine",.2,w); };               // 太鼓
 const suzu=(w=0)=>{ beep(3136,.5,"sine",.05,w); beep(4186,.35,"sine",.03,w+.02); };       // 鈴
 const fanfare=()=>{ don(); chime(); suzu(.5); };
 const sad=()=>{ beep(150,.6,"sine",.16); beep(98,.8,"sine",.14,.25); };
-$("mute").onclick=e=>{ mute=!mute; e.currentTarget.classList.toggle("off",mute); };
+$("mute").onclick=e=>{ sound.muted=!sound.muted; e.currentTarget.classList.toggle("off",sound.muted); };
 
 // ---------- 紙吹雪（金の細片） ----------
 const cf=$("cf"), cx=cf.getContext("2d"); let ps=[], run=false;

@@ -1,4 +1,9 @@
 // 共通の背景（見た目のCSSは bg.css）：初日の出と富士山・門松・鏡餅・凧・しめ縄・風鈴・舞う花びら（home.html と roulette2.html が読み込む）
+// 音の共通部品：音を鳴らす装置（AudioContext）は1ページに1つだけ作って使い回す。muted=true なら鳴らさない
+window.sound = {
+  muted: false, ctx: null,
+  getContext() { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); return this.ctx; },
+};
 (function () {
   const R = (a, b) => a + Math.random() * (b - a), h = new Date().getHours();
   // 時間帯ごとの [空の上, 空の下, 太陽の高さ]
@@ -46,8 +51,8 @@
     document.body.appendChild(s);
   }
 
-  let ac; const beep = (f1, f2, d, v = .12, when = 0) => { try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  const beep = (f1, f2, d, v = .12, when = 0) => { if (window.sound.muted) return; try {
+    const ac = window.sound.getContext();
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
     o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);

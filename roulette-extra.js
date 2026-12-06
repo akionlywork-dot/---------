@@ -14,7 +14,7 @@ function saveImg(){
   g.font="26px "+F; g.fillText(new Date().toLocaleDateString("ja-JP"),300,700); g.fillText("お年玉ひろば",300,740);
   c.toBlob(async b=>{ const f=new File([b],"otoshidama.png",{type:"image/png"});             // スマホなら共有画面、だめなら保存
     if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); return; }catch(e){} }
-    const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="otoshidama.png"; a.click(); });
+    const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="otoshidama.png"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); });
 }
 $("save").onclick=saveImg;
 $("paybtn").onclick=()=>$("pay").classList.toggle("on");
@@ -58,7 +58,7 @@ function festival(on){
   document.body.appendChild(el);
   fest={el,timers:[ setInterval(()=>fireworks(1),1100),                 // 花火を打ち続ける
                     setInterval(()=>fuku(5),1300),                      // 「福」「寿」が降り続ける
-                    setInterval(()=>{ beep(120,.3,"sine",.12); setTimeout(()=>beep(120,.25,"sine",.1),300); setTimeout(()=>beep(170,.2,"sine",.1),600); },1200) ]};   // 太鼓のリズム
+                    setInterval(()=>{ beep(120,.3,"sine",.12); setTimeout(()=>fest&&beep(120,.25,"sine",.1),300); setTimeout(()=>fest&&beep(170,.2,"sine",.1),600); },1200) ]};   // 太鼓のリズム（お祭りが終わっていたら鳴らさない）
 }
 function setMod(m){ audio(); mod=m; secret=(m==="sure"); document.body.classList.toggle("kakutei",secret);
   show({sure:"確定モード",sweet:"ちょいあまモード",normal:"ふつうにもどしました"}[m]);

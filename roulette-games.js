@@ -55,7 +55,7 @@ cards.forEach((c,k)=>c.onclick=()=>{
   lock(true); audio();
   const tb=GAMES.card.table, i=pick(tb), it=tb[i], big=jp(tb), others=[0,1,2].filter(x=>x!==k), jpc=R(others);
   setFront(c,it.t);
-  others.forEach(x=>setFront(cards[x], x===jpc?big.t:R(tb.filter(p=>p!==big&&p!==it)).t));   // 選ばなかった1枚に大賞
+  others.forEach(x=>setFront(cards[x], x===jpc&&it!==big?big.t:R(tb.filter(p=>p!==big&&p!==it)).t));   // 選ばなかった1枚に大賞（大賞を引いたときは出さない）
   c.classList.add("flip"); beep(700,.3);
   setTimeout(()=>{
     if(award(it,false,"",()=>{resetCards();lock(false);})) return;
