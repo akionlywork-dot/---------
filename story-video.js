@@ -7,7 +7,7 @@
 //   0秒〜       ルーレットが回って止まる（実際に回したときの動きの記録 lastSpin を、等倍の速さでそのまま再生。惜しい演出も）
 //   止まったら   止まったマスが光る → 盤の下に結果の札：金額・ひとこと・「〇回目の挑戦」、公開URL・「※お金は架空です」
 //   確定モードの結果は「ネタモード」、テストの結果は「テスト」と小さく入れる
-// 盤と文字は重ならないように、上から「紅白幕 → 針と盤 → 吹き出し／結果の札 → URL」の順に並べる
+// 盤と文字は重ならないように、上から「紅白幕 → タイトルの看板 → 針と盤 → 吹き出し／結果の札 → URL」の順に並べる
 // 上下 250px は、Instagram のユーザー名や返信欄が重なるので、文字・大事な絵を置かない（STORY.safeTop / safeBottom）。飾りの絵だけ置く
 //   出典：https://lifestyle.assist-all.co.jp/instagram-story-ratio-size-guide/
 //
@@ -24,6 +24,7 @@ const STORY = {
   width: 1080, height: 1920,   // 動画の大きさ（ピクセル）
   fps: 30,                     // 1秒のコマ数
   safeTop: 250, safeBottom: 250,   // 上下の、文字を置かない帯
+  title: "今年のお年玉は いくら？",   // 動画のタイトル（上の紅白幕からつるした看板に書く）
   hold: .5,                    // 止まってから結果の札が出るまで（秒）
   resultSec: 3,                // 結果の札を見せる長さ（秒）
   bitrate: 2500000,            // 画質（ビット/秒）。15秒で 約5MB（50MB よりずっと小さい）
@@ -138,11 +139,23 @@ function drawStoryBack(g, t){
   g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.moveTo(0, y + h); g.lineTo(W, y + h); g.stroke();
 }
 
+// タイトルの看板（紅白幕から2本のひもでつるす。金の板・赤の内枠・こげ茶の太い線。上の 250px より下）
+function drawStoryTitle(g){
+  const cx = STORY.width / 2, top = STORY.safeTop + 85, w = 680, h = 110;
+  g.lineWidth = 5; g.strokeStyle = STORY_COLOR.ink;
+  [-1, 1].forEach(k => { g.beginPath(); g.moveTo(cx + k * w * .32, STORY.safeTop + 60); g.lineTo(cx + k * w * .32, top); g.stroke(); });
+  storyRoundRect(g, cx - w / 2, top, w, h, 20);
+  g.fillStyle = STORY_COLOR.goldLight; g.fill(); g.lineWidth = 7; g.stroke();
+  storyRoundRect(g, cx - w / 2 + 12, top + 12, w - 24, h - 24, 12);
+  g.lineWidth = 4; g.strokeStyle = STORY_COLOR.red; g.stroke();
+  storyText(g, STORY.title, cx, top + h / 2 + 2, 60, STORY_COLOR.red, { max: w - 70 });
+}
+
 // 「ネタモード」「テスト」の小さな札（右上。上の 250px より下）
 function drawStoryMark(g, result){
   const text = result.test ? "テスト" : result.kakutei ? "ネタモード" : "";
   if (!text) return;
-  const w = text.length * 34 + 40, x = STORY.width - w - 30, y = STORY.safeTop + 80;
+  const w = text.length * 34 + 40, x = STORY.width - w - 30, y = STORY_BELOW - 70;   // 盤の右下のすき間
   storyRoundRect(g, x, y, w, 56, 28);
   g.fillStyle = STORY_COLOR.paper2; g.fill();
   g.lineWidth = 4; g.strokeStyle = STORY_COLOR.ink; g.stroke();
@@ -153,9 +166,9 @@ function drawStoryMark(g, result){
 // 場面：ルーレット（wheel）。ゲームごとの場面は STORY_SCENES に足す
 // ============================================================
 // 盤の位置と大きさ（遊ぶ画面の .stage と同じ比率で描く。盤＝舞台の 88%）
-// 針の先の上のはし（cy − 舞台の 58.5%）が紅白幕の下、盤の下のはしが 1180 くらい
-const STORY_WHEEL = { cx: 540, cy: 790, r: 340 };
-const STORY_BELOW = 1220;      // 盤の下：吹き出しと結果の札を置く場所の上のはし
+// 針の上のはし（cy − 舞台の 58.5%）がタイトルの看板の下、盤の下のはしが 1195 くらい
+const STORY_WHEEL = { cx: 540, cy: 854, r: 300 };
+const STORY_BELOW = 1225;      // 盤の下：吹き出しと結果の札を置く場所の上のはし
 
 // 記録（frames）の時刻 ms の、盤と針の角度（前後のコマのあいだをなめらかにつなぐ）
 function spinAt(spin, ms){
@@ -247,9 +260,6 @@ const STORY_SCENES = {
     const [angle, ptr] = spinAt(spin, Math.min(t, end) * 1000);
     const stopped = t >= end;
     drawStoryWheel(g, data, angle, ptr, stopped ? .5 + .5 * Math.round((t * 4) % 1) : 0);
-    // 回っている間、盤の下に確率（吹き出しが出たら消す）
-    const teased = spin.events.some(([evMs, text]) => text && t * 1000 >= evMs);
-    if (!stopped && !teased && data.odds) storyText(g, `${data.odds.t}は ${data.odds.text}`, STORY.width / 2, STORY_BELOW + 110, 64, STORY_COLOR.ink);
     // 惜しい演出の「！？」（記録の中で出た時刻から、止まるまで）
     if (!stopped) spin.events.forEach(([evMs, text]) => { if (text && t * 1000 >= evMs) drawStoryBubble(g, text, t - evMs / 1000); });
   },
@@ -264,7 +274,7 @@ function drawStoryResult(g, t, a, data){
   const r = data.result;
   const s = popIn(clamp01((t - a) / .45));
   if (s <= 0) return;
-  const cx = STORY.width / 2, top = STORY_BELOW, w = 860, h = 330;
+  const cx = STORY.width / 2, top = STORY_BELOW, w = 860, h = 310;
   if (r.t !== "0円") drawStoryConfetti(g, clamp01((t - a) / STORY.resultSec));
   g.save();
   g.translate(cx, top + h / 2); g.scale(s, s); g.rotate((1 - s) * -.08); g.translate(-cx, -(top + h / 2));
@@ -279,19 +289,19 @@ function drawStoryResult(g, t, a, data){
   g.beginPath(); g.moveTo(cx - w / 2, top + 24); g.lineTo(cx + w / 2, top + 24); g.lineWidth = 5; g.stroke();
   // 中身（金額 → ひとこと → 何回目）。ひとことがないときは、金額を少し下げる
   const word = r.word || "";
-  storyText(g, r.label || r.t, cx, top + (word ? 105 : 125), r.label && r.label.length > 8 ? 84 : 120, r.t === "0円" ? STORY_COLOR.gray : STORY_COLOR.red, { max: w - 70 });
-  if (word) storyText(g, word, cx, top + 200, 44, STORY_COLOR.red, { max: w - 70 });
-  storyText(g, r.kakutei ? "★ネタモード（回数には数えない）" : `${r.tryNo}回目の挑戦`, cx, top + 275, 42, STORY_COLOR.ink, { max: w - 70 });
+  storyText(g, r.label || r.t, cx, top + (word ? 100 : 120), r.label && r.label.length > 8 ? 84 : 120, r.t === "0円" ? STORY_COLOR.gray : STORY_COLOR.red, { max: w - 70 });
+  if (word) storyText(g, word, cx, top + 190, 44, STORY_COLOR.red, { max: w - 70 });
+  storyText(g, r.kakutei ? "★ネタモード（回数には数えない）" : `${r.tryNo}回目の挑戦`, cx, top + 262, 42, STORY_COLOR.ink, { max: w - 70 });
   g.restore();
   // URL と注意書き（札の下、下の 250px より上）
   const q = clamp01((t - a - .5) / .4);
   storyText(g, siteUrl().replace(/^https?:\/\//, "").replace(/\/$/, ""), cx, top + h + 45, 36, STORY_COLOR.ink, { alpha: q });
-  storyText(g, "※お金は架空です" + (data.odds ? `（${data.odds.t}は ${data.odds.text}）` : ""), cx, top + h + 95, 34, STORY_COLOR.ink, { alpha: q });
+  storyText(g, "※お金は架空です", cx, top + h + 95, 34, STORY_COLOR.ink, { alpha: q });
 }
 
 // ============================================================
 // 1コマを描く（時刻 t 秒と、ゲームの状態 data から）
-//   data = { result:lastResult, spin:記録, disc:盤の絵, odds:{t,text}（いちばん大きい賞金の確率） }
+//   data = { result:lastResult, spin:記録, disc:盤の絵 }
 // ============================================================
 // 結果の札が出る時刻と、動画全体の長さ（秒）
 const storyResultAt = data => (STORY_SCENE_SECONDS[data.result.game] || (() => 0))(data) + STORY.hold;
@@ -299,6 +309,7 @@ const storyLength = data => storyResultAt(data) + STORY.resultSec;
 
 function drawStoryFrame(g, t, data){
   drawStoryBack(g, t);
+  drawStoryTitle(g);
   const scene = STORY_SCENES[data.result.game];
   if (scene) scene(g, t, data);
   drawStoryResult(g, t, storyResultAt(data), data);
@@ -383,7 +394,6 @@ function openStory(){
     result: Object.assign({}, lastResult),
     spin: lastResult.spin,
     disc: makeStoryDisc(lastResult.spin),
-    odds: bigPrizeOdds(GAMES.wheel.table, "normal")[0],
   };
   const canvas = $("storyCanvas");
   canvas.width = STORY.width; canvas.height = STORY.height;
