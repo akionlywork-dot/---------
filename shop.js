@@ -42,6 +42,16 @@ const SHOP = {
     card:   { speed:[500, 3000, 10000], kin:[1000, 6000, 20000, 100000], auto:30000, skip:60000 },
     dice:   { speed:[500, 3000, 10000], kin:[1000, 6000, 20000, 90000],  auto:25000, skip:50000 },
   },
+  // 能力の名前と説明（遊びごと。効き目はどの遊びも同じ）。speed=速くする, auto=続けて遊ぶ, skip=結果が一瞬で出る
+  names: {
+    wheel:  { speed:"高速回転",     auto:"オート回し",       skip:"一瞬で止める",   play:"回す" },
+    slot:   { speed:"高速リール",   auto:"オートスタート",   skip:"一発停止",       play:"回す" },
+    kuji:   { speed:"早振り",       auto:"おまかせおみくじ", skip:"一瞬で引く",     play:"ふる" },
+    kagami: { speed:"力もち",       auto:"おまかせ木槌",     skip:"一撃割り",       play:"たたく" },
+    gara:   { speed:"高速ガラガラ", auto:"オートガラポン",   skip:"一瞬で出す",     play:"回す" },
+    card:   { speed:"早めくり",     auto:"おまかせカード",   skip:"一瞬でめくる",   play:"めくる" },
+    dice:   { speed:"高速ふり",     auto:"オートふり",       skip:"一瞬で決まる",   play:"ふる" },
+  },
   speedRate: [1, 2/3, .4, .25],   // 高速 Lv0〜3：演出の時間を何倍にするか（Lv1 約3分の2、Lv2 約4割、Lv3 約4分の1）
   teaseMin: .5,                   // 「ため」と惜しい演出は、高速でもこの倍より短くしない（消さない）
   skipRate: .08,                  // 演出スキップ：時間をこの倍に（結果が一瞬で出る）
@@ -136,16 +146,17 @@ const Shop = (() => {
       const p = priceOf(game);
       if (p) {
         const sp = own(game, "speed"), kin = own(game, "kin");
-        rows.push({ id:`${game}:speed`, ic:"⚡", name:`高速回転 Lv${Math.min(sp + 1, 3)}`,
+        const nm = SHOP.names[game] || SHOP.names.wheel;
+        rows.push({ id:`${game}:speed`, ic:"⚡", name:`${nm.speed} Lv${Math.min(sp + 1, 3)}`,
           desc: sp >= 3 ? "演出の時間が約4分の1（全部買った）" : ["演出の時間が約3分の2に", "演出の時間が約4割に", "演出の時間が約4分の1に"][sp] + "（ためと惜しい演出は残る）",
           price: sp < 3 ? p.speed[sp] : 0, done: sp >= 3 });
         const next = SHOP.kin[kin];
         rows.push({ id:`${game}:kin`, ic:"👪", name: next ? `親戚：${next.name}` : "親戚：全員そろった",
           desc: next ? `1回で ぽち袋が${kin + 2}枚 出る（1枚ずつ同じ確率で引く）` : `1回で ぽち袋が${kin + 1}枚 出る`,
           price: next ? p.kin[kin] : 0, done: !next, face: next ? next.id : "" });
-        rows.push({ id:`${game}:auto`, ic:"🔁", name:"オート回し", desc:`ボタン1つで、最大${SHOP.autoMax}回まで続けて遊ぶ（とちゅうで止められる）`,
+        rows.push({ id:`${game}:auto`, ic:"🔁", name:nm.auto, desc:`ボタン1つで、最大${SHOP.autoMax}回まで続けて${nm.play}（とちゅうで止められる）`,
           price: own(game, "auto") ? 0 : p.auto, done: !!own(game, "auto") });
-        rows.push({ id:`${game}:skip`, ic:"⏩", name:"演出スキップ", desc:"結果が一瞬で出る。買ったあとは、オン・オフを切りかえられる",
+        rows.push({ id:`${game}:skip`, ic:"⏩", name:nm.skip, desc:"結果が一瞬で出る。買ったあとは、オン・オフを切りかえられる",
           price: own(game, "skip") ? 0 : p.skip, done: !!own(game, "skip"), toggle: own(game, "skip") ? (skipOn(game) ? "on" : "off") : "" });
       }
       rows.push({ id:"detail", ic:"📜", name:"あたり表の詳細", desc:"金額ごとの確率（1/〇〇）と、自分が出した回数が見られる（全部の遊び）",
