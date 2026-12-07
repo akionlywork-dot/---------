@@ -1,7 +1,7 @@
 // ===== prizes.js：賞金表と確率（ホームと遊ぶ画面の両方で使う） =====
 // 金額や当たりやすさを変えたいときは、このファイルの items と GAMES を直します。
 // ここには画面を動かす部品は入れない（ホームでも読み込むため）。
-// 読み込み順：sound.js → bg.js → schedule.js → prizes.js →（遊ぶ画面は）roulette-core.js → games → extra
+// 読み込み順：sound.js → bg.js → schedule.js → prizes.js → shop.js →（遊ぶ画面は）roulette-core.js → games → extra
 
 // ============================================================
 // 賞金表（※中身と w の値は変えないこと）
@@ -75,6 +75,7 @@ const manYen = t => { const yen = parseInt(t) || 0; return yen >= 10000 && yen %
 // テストモード（schedule.js の Release.dev）のときは "test-otoshidama" のように別の場所になる
 const BOOK_KEY = Release.saveKey("otoshidama");        // お年玉帳を保存する場所の名前（ホームと遊ぶ画面で共通）
 const STATS_KEY = Release.saveKey("otoshidama-stats"); // 挑戦回数と大当たりの回数を保存する場所の名前（お年玉帳とは別）
+const WALLET_KEY = Release.saveKey("otoshidama-wallet"); // 財布と、ショップで買った物（shop.js）。12/10 のリセットでも消す
 const BIG_PRIZE_YEN = 3000;        // この金額以上を「大当たり」とする（確率の表示・惜しい演出・シェアの文で使う）
 
 // ちょいあま：1000〜5000円の行を出やすくする
@@ -152,16 +153,22 @@ function readStats(){
     const saved = localStorage.getItem(STATS_KEY);
     if (saved) return JSON.parse(saved);
   } catch (e) {}
-  // まだ記録がなければ、お年玉帳（確定モード以外）から作る
+  // まだ記録がなければ、お年玉帳（確定モード以外）から作る。同じ時刻 d の記録は、同じ1回（＝1年）
   const stats = {};
-  readBook().filter(x => !x.s).forEach(x => countPlay(stats, x.m, x.t));
+  let lastD = null;
+  readBook().filter(x => !x.s).forEach(x => { countPlay(stats, x.m, x.t, x.d !== lastD); lastD = x.d; });
   return stats;
 }
+
+// 何年分か：お年玉は年に1回なので、1回の操作を1年と数える。
+// 親戚がいると1回でぽち袋が何枚も出て、お年玉帳には1枚ごとに1行残るが、同じ回の行は時刻 d が同じなので、d の数を数える
+const countYears = list => new Set(list.map(x => x.d)).size;
 
 // ============================================================
 // 先行プレイの記録のリセット（全面公開のあとの最初の起動で、1回だけ）
 // ============================================================
 // お年玉帳から、日時 d が LAUNCH_AT（12/10 0:00 日本時間）より前の記録を消す。12/10 以降の記録は残す。
+// 財布と買った物（WALLET_KEY）は、まるごと消す（全面公開でみんなゼロからスタート）。
 // 挑戦の記録（STATS_KEY）は消して、残ったお年玉帳から数え直させる（readStats が作り直す）。
 // 1回やったら EARLY_CLEARED_KEY に印を残し、2回目からは何もしない。テストモードでは何もしない（テスト用のキーは触らない）。
 // 記録の形 {d,t,m,s} はそのまま。戻り値は消した数（0 なら何も消していない）
@@ -173,12 +180,14 @@ function clearEarlyRecords(){
     if (localStorage.getItem(EARLY_CLEARED_KEY)) return 0;
     const raw = localStorage.getItem(BOOK_KEY);
     let removed = 0;
+    if (localStorage.getItem(WALLET_KEY)) { localStorage.removeItem(WALLET_KEY); removed++; }   // 財布と買った物も、みんなゼロから（shop.js）
     if (raw) {
       const book = JSON.parse(raw);
       const launch = Release.launchAt.getTime();
       const keep = book.filter(x => !(x.d < launch));   // 12/10 0:00 より前だけ消す
-      removed = book.length - keep.length;
-      if (removed) {
+      const gone = book.length - keep.length;
+      removed += gone;
+      if (gone) {
         localStorage.setItem(BOOK_KEY, JSON.stringify(keep));
         localStorage.removeItem(STATS_KEY);
       }
@@ -197,9 +206,9 @@ function announceEarlyClear(){
 }
 announceEarlyClear();
 
-// stats に1回分を足す（game=遊びのid, t=金額の文字）
-function countPlay(stats, game, t){
+// stats に1枚分を足す（game=遊びのid, t=金額の文字, newYear=新しい回（年）なら true。同じ回の2枚目からは false）
+function countPlay(stats, game, t, newYear = true){
   const s = stats[game] = stats[game] || {plays:0, hits:{}};
-  s.plays++;
+  if (newYear) s.plays++;
   if (parseInt(t) >= BIG_PRIZE_YEN) s.hits[t] = (s.hits[t] || 0) + 1;
 }

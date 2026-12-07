@@ -12,13 +12,15 @@
 <link rel="stylesheet" href="bg.css">
 <!-- 6つの遊びの共通部品（下の操作バー・結果の札・舞台の枠）。roulette.css のあとに読む -->
 <link rel="stylesheet" href="game-ui.css">
+<!-- お年玉ショップ（財布・ショップの画面・親戚の列・オートのボタン）。shop.js が作る部品の見た目 -->
+<link rel="stylesheet" href="shop.css">
 </head>
 <body data-theme="wa" data-mode="wheel">
 <!-- 効果音(sound.js)・背景(bg.js)・公開日(schedule.js)の準備。ほかの部品より先に動かすので、body のいちばん最初に、この順で置く -->
 <script src="sound.js"></script>
 <script src="bg.js"></script>
 <script src="schedule.js"></script>
-<!-- 上のメニュー：ホームへ・あたり表・音
+<!-- 上のメニュー：ホームへ・あたり表・ショップ（さいふの中の金額）・音
      遊びの切り替えは、ホームのタイルから（roulette2.html?m=遊びの名前 で開く）。
      前にあった「6つの遊びの切り替え」#seg は外した（見た目の CSS は roulette.css に残してある。JS は #seg がなくても動く） -->
 <div id="bar">
@@ -26,6 +28,8 @@
     <a class="pill" href="index.html">‹ ホーム</a>
     <!-- カジノの切り替えボタンは一時停止中（デザインのコードは残してある） -->
     <button class="pill" id="paybtn">あたり表</button>
+    <!-- お年玉ショップ（shop.js）。押すと上からショップの画面が下りてくる。金額は さいふ（使えるお金） -->
+    <button class="pill shop-pill" id="shopbtn"><small>ショップ</small><b id="walletYen">0円</b></button>
     <button class="pill" id="mute" aria-label="音の切り替え">♪</button>
   </div>
 </div>
@@ -151,8 +155,9 @@
 <div id="pay"></div>
 <div id="pw" hidden><div><b>あいことば</b><input id="pwin" autocomplete="off"><div class="row"><button class="pill" id="pwok">ひらく</button><button class="pill" id="pwx">やめる</button></div></div></div><canvas id="cf"></canvas>
 
-<!-- 読み込み順を変えないこと：賞金表(prizes) → 土台(core) → 6つの遊び(games) → おばあちゃん(grandma) → おまけと起動(extra) → ストーリー動画(story-video) -->
+<!-- 読み込み順を変えないこと：賞金表(prizes) → ショップ(shop) → 土台(core) → 6つの遊び(games) → おばあちゃん(grandma) → おまけと起動(extra) → ストーリー動画(story-video) -->
 <script src="prizes.js"></script>
+<script src="shop.js"></script>
 <script src="roulette-core.js"></script>
 <script src="roulette-games.js"></script>
 <script src="roulette-grandma.js"></script>

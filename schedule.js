@@ -123,8 +123,11 @@ const Release = (function () {
     const p = phase();
     if (p === "test") return true;                       // テストは、作りかけ（ready:false）も日付前も全部開ける
     if (p === "early") return EARLY_GAMES.includes(id);  // 先行プレイは、ルーレットだけ
-    return g.ready && (!g.open || now() >= dateOf(g.open));
+    return g.ready && (!g.open || now() >= dateOf(g.open) || extraOpen(id));   // extraOpen：お金で先に解放した遊び（shop.js）
   }
+  // 日付の前でも開く遊びを決める関数（shop.js が「先に解放」で登録する）。全面公開のときだけ効く
+  let extraOpen = () => false;
+  const setExtraOpen = fn => { extraOpen = fn; };
   // 解放日まであと何日か（今日なら 0）
   function daysUntil(id){
     const g = find(id);
@@ -238,7 +241,7 @@ const Release = (function () {
   stampToday();
 
   return { isOpen, daysUntil, dateText, lockText, lockMessage, nextId, newest, href, find, preview, dev, saveKey, fakeToday,
-           phase, refresh, onChange, notice, setTestMode, local, launchAt, launchText,
+           phase, refresh, onChange, notice, setTestMode, local, launchAt, launchText, setExtraOpen,
            today, todayKey: () => key(today()), stampDays, readStamps };
 })();
 
