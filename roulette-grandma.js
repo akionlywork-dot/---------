@@ -204,7 +204,7 @@ function spinGrandma(){
     stage.classList.add("jackpot");
     setTimeout(() => stage.classList.remove("jackpot"), 5000);
     finishRound({t: item.t}, false, "", spin);
-    showMessage(`👵${item.name}　${manYen(item.t)}！`);   // 例：👵家　3000万円！
+    showMessage(`👵${item.name}　${manYen(item.t)}！`, "big", "おばあちゃんの所持品");   // 例：👵家　3000万円！
     rainFuku(CELEBRATE.big.fuku);
   });
 }

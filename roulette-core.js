@@ -41,6 +41,15 @@ const CELEBRATE = {                // 金額ごとのお祝いの大きさ。con
   small:  { minYen:100,  confetti:50,  fireworks:1 },
 };
 
+// 「惜しい！」のときに、結果の札の下に出す一言（わざと、ちょっとうざい）。1行足せば増やせる
+const NEAR_TAUNTS = [
+  "あ〜あ", "ざんね〜ん♪", "見えてたのにね", "いまの、ほぼ当たりでは？", "あと1ミリ", "これは悔しい",
+  "お年玉の神さまが、くすっと笑った", "もう1回だけ…もう1回だけ…", "指がふるえたかな？", "惜しすぎて逆にすごい",
+  "神さま「まだ早い」", "おしい！おしい！おしい！", "次こそは…たぶん", "いまのは練習ってことで", "ぜんぜん気にしてないよね？",
+  "大当たりのほうが逃げていった", "顔に「悔しい」って書いてある", "あ、いまの見なかったことに", "ちょっとだけ、ずれちゃった",
+  "運は貯金中です", "惜しい人ランキング 1位", "あきらめたら、そこで…", "100回に1回の惜しさ（たぶん）", "あと一歩！ の一歩が遠い",
+];
+
 // ============================================================
 // 小さな道具
 // ============================================================
@@ -100,6 +109,7 @@ function setMode(name){
     return;
   }
   mode = name;
+  document.body.dataset.mode = name;   // 下の操作バーは、これを見て今の遊びのボタンだけを出す（game-ui.css）
   document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", b.dataset.m === name));
   GAME_IDS.forEach(id => { if ($("p-" + id)) $("p-" + id).hidden = id !== name; });   // 選んだ遊びの画面だけ出す（ないページでは何もしない）
   $("res").textContent = "";
@@ -117,9 +127,15 @@ document.querySelectorAll("[data-th]").forEach(b => b.onclick = () => setTheme(b
 document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => setMode(b.dataset.m));
 
 // 遊んでいる最中かどうかを切り替え、「回す」などのボタンを押せる／押せないようにする
+//   下の操作バーのボタンに data-busy があれば、動いている間はその文字（「回転中…」など）に変える
 function setBusy(on){
   busy = on;
-  document.querySelectorAll(".btn").forEach(b => b.disabled = on);
+  document.querySelectorAll(".btn").forEach(b => {
+    b.disabled = on;
+    if (!b.dataset.busy) return;
+    if (!b.dataset.label) b.dataset.label = b.textContent;   // 元の文字（「回す」など）を覚えておく
+    b.textContent = on ? b.dataset.busy : b.dataset.label;
+  });
 }
 
 // ============================================================
@@ -150,37 +166,28 @@ function sliceColors(i){
   return i % 2 ? ["#fbf3e2", "#8a1520"] : ["#b3202a", "#fff8ea"];  // 赤と白を交互に
 }
 
-// 色 "#rrggbb" を明るく（amount が +）／暗く（amount が −）する。amount は -1〜1
-function shade(hex, amount){
-  const n = parseInt(hex.slice(1), 16);
-  const mix = c => Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount));
-  return "#" + [n >> 16, n >> 8 & 255, n & 255].map(c => mix(c).toString(16).padStart(2, "0")).join("");
-}
-
 // ============================================================
 // 盤を描く共通の部品（ふつうの盤と、おばあちゃんの盤の両方で使う）
 // ============================================================
+// 見た目は2Dのフラット（影・光沢・グラデーションなし）。輪郭は墨の線、飾りは平らな金色
+const DISC_GOLD = "#e0b44a";   // 金の輪・金の鋲の色
 // ctx=描く場所, count=マスの数, look(i)={fill:塗り, text:文字の色, label(ctx):文字を書く関数}
 // opts.only=そのマスだけ描く（外れて飛んでいくかけら用）, opts.hole=そのマスを穴にする, opts.crack=そのマスにひびを入れる
 function paintDisc(ctx, count, look, opts = {}){
   const size = WHEEL.size, c = size / 2, angle = 360 / count, wa = theme === "wa";
   const sector = i => { ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, c - 2, toRadian(i * angle), toRadian((i + 1) * angle)); ctx.closePath(); };
+  const ring = (r, width, color) => { ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke(); };
   for (let i = 0; i < count; i++) {
     if (opts.only !== undefined && opts.only !== i) continue;
     sector(i);
-    if (opts.hole === i) {
-      // 穴：奥から金色の光がもれてくる
-      const g = ctx.createRadialGradient(c, c, 0, c, c, c);
-      g.addColorStop(0, "#fff6c8"); g.addColorStop(.35, "#ffd24a"); g.addColorStop(1, "#3a1a05");
-      ctx.fillStyle = g;
+    if (opts.hole === i) {               // 穴：奥から光がもれている（平らな明るい黄色）
+      ctx.fillStyle = "#ffe680";
       ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
       continue;
     }
-    // マス：真ん中は明るく、外ほど少し濃く（立体に見える）
     const {fill, text, label} = look(i);
-    const g = ctx.createRadialGradient(c, c, c * .12, c, c, c);
-    g.addColorStop(0, shade(fill, .28)); g.addColorStop(.7, fill); g.addColorStop(1, shade(fill, -.22));
-    ctx.fillStyle = g;
+    ctx.fillStyle = fill;
     ctx.fill();
     ctx.lineWidth = wa ? 5 : 3;
     ctx.strokeStyle = wa ? "#3a2a20" : "#d9b86c";
@@ -197,21 +204,18 @@ function paintDisc(ctx, count, look, opts = {}){
     if (opts.crack === i) paintCrack(ctx, i, angle);
   }
   if (opts.only !== undefined) return;
-  // 外まわりの金の輪と、マスの境目の金の鋲（針がこれに当たって「カチッ」と鳴る）
-  const gold = ctx.createLinearGradient(0, 0, size, size);
-  gold.addColorStop(0, "#fff0b8"); gold.addColorStop(.45, "#d4a437"); gold.addColorStop(1, "#8a5a12");
-  ctx.beginPath(); ctx.arc(c, c, c - 6, 0, Math.PI * 2); ctx.lineWidth = 9; ctx.strokeStyle = gold; ctx.stroke();
-  ctx.beginPath(); ctx.arc(c, c, c - 1.5, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
+  // 外まわりの金の輪（墨の線ではさむ）と、マスの境目の金の鋲（針がこれに当たって「カチッ」と鳴る）
+  ring(c - 6, 9, DISC_GOLD);
+  ring(c - 11, 2, "#3a2a20");
+  ring(c - 1.5, 3, "#3a2a20");
   for (let k = 0; k < count; k++) {
     const x = c + Math.cos(toRadian(k * angle)) * (c - 22), y = c + Math.sin(toRadian(k * angle)) * (c - 22);
-    const pin = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, 8);
-    pin.addColorStop(0, "#fffbe0"); pin.addColorStop(.5, "#e0b44a"); pin.addColorStop(1, "#7a4e10");
-    ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fillStyle = pin; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fillStyle = DISC_GOLD; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
   }
-  // 真ん中のボタンのまわりの金の輪
-  ctx.beginPath(); ctx.arc(c, c, c * .33, 0, Math.PI * 2); ctx.lineWidth = 7; ctx.strokeStyle = gold; ctx.stroke();
-  ctx.beginPath(); ctx.arc(c, c, c * .33 + 5, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
+  // 真ん中の飾り（.hub）のまわりの金の輪
+  ring(c * .33, 7, DISC_GOLD);
+  ring(c * .33 + 5, 2.5, "#3a2a20");
 }
 
 // マス i にひびを入れる（おばあちゃんの演出で使う）
@@ -364,18 +368,30 @@ function drawPrize(table = items){
 }
 
 
-// 真ん中に大きく文字を出す（ポンと飛び出す動き付き）
-function showMessage(text){
+// 結果の札を出す（舞台のすぐ下。ぽんと出る。見た目は game-ui.css の #res）
+//   text=大きく出す文字, kind=札の種類, subs=札の下に小さく出す一言（文字か、文字の配列）
+//   kind："info"=お知らせ・途中の一言 / "win"=金額 / "big"=大当たり / "again"=もう一回 / "lose"=外れ / "near"=惜しい
+function showMessage(text, kind = "info", subs = []){
   const el = $("res");
   // 「10000円」のような金額は途中で改行しないように、<span class="nowrap"> で包む
-  el.replaceChildren(...text.split(/(\d+円)/).filter(part => part !== "").map(part => {
+  const main = document.createElement("b");
+  main.className = "main";
+  main.append(...text.split(/(\d+円)/).filter(part => part !== "").map(part => {
     if (!/^\d+円$/.test(part)) return part;
     const span = document.createElement("span");
     span.className = "nowrap";
     span.textContent = part;
     return span;
   }));
-  el.classList.toggle("long", text.length > LONG_MESSAGE);   // 長い文は少し小さい文字にする（roulette.css の #res.long）
+  const lines = [].concat(subs).filter(Boolean).map(s => {
+    const small = document.createElement("small");
+    small.className = "sub";
+    small.textContent = s;
+    return small;
+  });
+  el.replaceChildren(main, ...lines);
+  el.dataset.kind = kind;
+  el.classList.toggle("long", text.length > LONG_MESSAGE);   // 長い文は少し小さい文字にする
   el.classList.remove("pop");
   void el.offsetWidth;          // 一度リセットして、動きを最初からやり直させるおまじない
   el.classList.add("pop");
@@ -424,7 +440,7 @@ function updateStatus(){
 function award(prize, near, nearText, again){
   const yen = yenOf(prize), pane = $("p-" + mode);
   if (prize.t === "もう一回") {
-    showMessage("もう一回");
+    showMessage("もう一回", "again", "自動でもう一度…");
     SE.play("chime", {n: 2});
     setTimeout(again, AGAIN_DELAY);
     return true;
@@ -435,17 +451,18 @@ function award(prize, near, nearText, again){
 
   // 金額に合わせてお祝いする
   if (yen >= CELEBRATE.big.minYen) {
-    showMessage(prize.t + " 獲得"); SE.play("fanfare"); confetti(CELEBRATE.big.confetti); fireworks(CELEBRATE.big.fireworks); rainFuku(CELEBRATE.big.fuku);
+    showMessage(prize.t + " 獲得", "big"); SE.play("fanfare"); confetti(CELEBRATE.big.confetti); fireworks(CELEBRATE.big.fireworks); rainFuku(CELEBRATE.big.fuku);
   } else if (yen >= CELEBRATE.medium.minYen) {
-    showMessage(prize.t + " 獲得"); SE.play("fanfare"); confetti(CELEBRATE.medium.confetti); fireworks(CELEBRATE.medium.fireworks); rainFuku(CELEBRATE.medium.fuku);
+    showMessage(prize.t + " 獲得", "win"); SE.play("fanfare"); confetti(CELEBRATE.medium.confetti); fireworks(CELEBRATE.medium.fireworks); rainFuku(CELEBRATE.medium.fuku);
   } else if (yen >= CELEBRATE.small.minYen) {
-    showMessage(prize.t + " 獲得"); SE.play("chime", {n: 3}); confetti(CELEBRATE.small.confetti); fireworks(CELEBRATE.small.fireworks);
+    showMessage(prize.t + " 獲得", "win"); SE.play("chime", {n: 3}); confetti(CELEBRATE.small.confetti); fireworks(CELEBRATE.small.fireworks);
   } else if (yen > 0) {
-    showMessage(prize.t); SE.play("chime", {n: 2});
+    showMessage(prize.t, "win"); SE.play("chime", {n: 2});
   } else {
-    showMessage("0円 … 残念"); SE.play("sad"); shake(pane);
+    showMessage("0円", "lose", "残念…"); SE.play("sad"); shake(pane);
   }
-  if (near) { showMessage(prize.t + " … 惜しい！" + nearText); shake(pane); }
+  // 惜しい：金額の札の下に「惜しい！〇〇」と、ちょっとうざい一言（NEAR_TAUNTS から1つ）
+  if (near) { showMessage(prize.t, "near", ["惜しい！" + nearText, pickOne(NEAR_TAUNTS)]); shake(pane); }
 
   updateStatus();
   lastResult = {t:prize.t, gameName:GAME_NAMES[mode], game:mode, kakutei:isKakutei(), tryNo:statsOf().plays};
