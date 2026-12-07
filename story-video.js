@@ -1,14 +1,14 @@
 // ===== story-video.js：Instagram ストーリー用の共有動画（今はルーレットの結果だけ） =====
-// 縦長 1080×1920（9:16）・約8秒・30コマ/秒。音はなし。
-// canvas に「時刻 → 1コマ」を描き、canvas.captureStream(30) と MediaRecorder で録画する（実時間で約8秒かかる）。
+// 縦長 1080×1920（9:16）・30コマ/秒・音なし。長さは「実際に回った時間＋結果の札 約3秒」（ふつう 10〜16秒くらい）。
+// canvas に「時刻 → 1コマ」を描き、canvas.captureStream(30) と MediaRecorder で録画する（実時間なので、動画の長さだけかかる）。
 // 形式は MP4（H.264）→ WebM の順に、使えるものを選ぶ（選んだ形式は画面の小さな文字とコンソールに出る）。
 //
-// 構成（絵コンテ A：福引き会場を正面から）
-//   0〜1.5秒   「お年玉ひろば」のロゴと「10000円は 1/10000」
-//   1.5〜5.5秒  ルーレットが回って止まる（実際に回したときの動きの記録 lastSpin をそのまま縮めて再現。惜しい演出も）
-//   5.5〜8秒   結果の札：金額・ひとこと・「〇回目の挑戦」・公開URL・「※お金は架空です」
+// 構成（プレイ映像だけ。ロゴの場面はなし）
+//   0秒〜       ルーレットが回って止まる（実際に回したときの動きの記録 lastSpin を、等倍の速さでそのまま再生。惜しい演出も）
+//   止まったら   止まったマスが光る → 盤の下に結果の札：金額・ひとこと・「〇回目の挑戦」、公開URL・「※お金は架空です」
 //   確定モードの結果は「ネタモード」、テストの結果は「テスト」と小さく入れる
-// 上下 250px は、Instagram のユーザー名や返信欄が重なるので、文字・ロゴ・大事な絵を置かない（STORY.safeTop / safeBottom）
+// 盤と文字は重ならないように、上から「紅白幕 → 針と盤 → 吹き出し／結果の札 → URL」の順に並べる
+// 上下 250px は、Instagram のユーザー名や返信欄が重なるので、文字・大事な絵を置かない（STORY.safeTop / safeBottom）。飾りの絵だけ置く
 //   出典：https://lifestyle.assist-all.co.jp/instagram-story-ratio-size-guide/
 //
 // ※ Instagram に直接投稿する方法（instagram-stories:// など）は、アプリ向けの仕組みで、ウェブからは使えないので使わない。
@@ -23,17 +23,15 @@
 const STORY = {
   width: 1080, height: 1920,   // 動画の大きさ（ピクセル）
   fps: 30,                     // 1秒のコマ数
-  seconds: 8,                  // 長さ
   safeTop: 250, safeBottom: 250,   // 上下の、文字を置かない帯
-  intro: [0, 1.5],             // ロゴの場面（秒）
-  spin: [1.5, 5.5],            // ルーレットの場面
-  result: [5.5, 8],            // 結果の場面
-  spinUse: .86,                // ルーレットの場面のうち、回っている記録を見せる割合（残りは止まった盤を見せる）
-  bitrate: 2500000,            // 画質（ビット/秒）。8秒で 約2.5MB（50MB よりずっと小さい）
+  hold: .5,                    // 止まってから結果の札が出るまで（秒）
+  resultSec: 3,                // 結果の札を見せる長さ（秒）
+  bitrate: 2500000,            // 画質（ビット/秒）。15秒で 約5MB（50MB よりずっと小さい）
   // 録画の形式：上から順に、使えるものを選ぶ
   types: ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"],
 };
-const STORY_COLOR = { paper: "#fbf3e2", paper2: "#fff8ea", red: "#b3202a", ink: "#3a2a20", gold: "#e0b44a", goldLight: "#f4d77a", navy: "#1f3a5f", gray: "#6b5a48" };
+const STORY_COLOR = { paper: "#fbf3e2", paper2: "#fff8ea", red: "#b3202a", ink: "#3a2a20", gold: "#e0b44a", goldLight: "#f4d77a", navy: "#1f3a5f", gray: "#6b5a48",
+  wave: "#f0d9c4", waveTop: "#f3e2b4", plum: "#f2b8b5" };
 const STORY_FONT = "'Yomogi','Hiragino Maru Gothic ProN',sans-serif";
 
 // ============================================================
@@ -56,26 +54,95 @@ function storyRoundRect(g, x, y, w, h, r){
   if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
 }
 
-// 背景：和紙色。上に紅白幕（上の 250px の帯の下のふちにかける）
-function drawStoryBack(g){
+// 青海波（波の模様）を、y0〜y1 の帯にしきつめる
+function drawStoryWaves(g, y0, y1, color){
+  const R = 60, W = STORY.width;
+  g.save();
+  g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip();
+  for (let row = 0, y = y0; y < y1 + R; row++, y += R / 2) {
+    for (let x = (row % 2) * R - R; x < W + R; x += R * 2) {
+      for (let k = 0; k < 4; k++) {
+        g.beginPath(); g.arc(x, y, R * (1 - k * .24), Math.PI, 0);
+        g.closePath();
+        g.fillStyle = k % 2 ? STORY_COLOR.paper : color; g.fill();
+      }
+    }
+  }
+  g.restore();
+}
+
+// 梅の花（平らな5枚の花びら）
+function drawStoryPlum(g, x, y, r, rot){
+  g.save(); g.translate(x, y); g.rotate(rot);
+  g.fillStyle = STORY_COLOR.plum; g.strokeStyle = STORY_COLOR.ink; g.lineWidth = 3;
+  for (let k = 0; k < 5; k++) {
+    const a = k * Math.PI * 2 / 5;
+    g.beginPath(); g.arc(Math.cos(a) * r * .55, Math.sin(a) * r * .55, r * .48, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  g.beginPath(); g.arc(0, 0, r * .28, 0, Math.PI * 2); g.fillStyle = STORY_COLOR.goldLight; g.fill(); g.stroke();
+  g.restore();
+}
+
+// 提灯（ひもでつるして、少しゆれる）
+function drawStoryLantern(g, x, topY, y, text, swing){
+  g.save();
+  g.translate(x, topY); g.rotate(swing);
+  const d = y - topY;
+  g.lineWidth = 4; g.strokeStyle = STORY_COLOR.ink;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, d - 70); g.stroke();
+  // 本体（赤い楕円・金の骨・黒いふた）
+  g.beginPath(); g.ellipse(0, d, 52, 70, 0, 0, Math.PI * 2);
+  g.fillStyle = STORY_COLOR.red; g.fill(); g.lineWidth = 5; g.stroke();
+  g.lineWidth = 3; g.strokeStyle = STORY_COLOR.gold;
+  [-.55, .55].forEach(k => { g.beginPath(); g.ellipse(0, d, 52 * Math.abs(k), 68, 0, 0, Math.PI * 2); g.stroke(); });
+  g.fillStyle = STORY_COLOR.ink;
+  g.fillRect(-26, d - 80, 52, 14); g.fillRect(-26, d + 66, 52, 14);
+  storyText(g, text, 0, d + 2, 46, STORY_COLOR.goldLight);
+  g.restore();
+}
+
+// 紙吹雪（平らな四角。当たりのときだけ、結果の札のうしろに降る）
+function drawStoryConfetti(g, p){
+  const colors = [STORY_COLOR.red, STORY_COLOR.gold, STORY_COLOR.navy, STORY_COLOR.plum];
+  for (let k = 0; k < 40; k++) {
+    const seed = Math.sin(k * 12.9898) * 43758.5453, rnd = seed - Math.floor(seed);
+    const x = (k * 97 + rnd * 400) % STORY.width;
+    const y = STORY.safeTop + 80 + (p * (900 + rnd * 500)) + Math.sin(p * 6 + k) * 20 - rnd * 300;
+    if (y < STORY.safeTop + 80) continue;
+    g.save(); g.translate(x, y); g.rotate(p * 8 * (rnd - .5) + k);
+    g.fillStyle = colors[k % colors.length]; g.fillRect(-12, -7, 24, 14);
+    g.restore();
+  }
+}
+
+// 背景：和紙色。上と下に青海波、上に紅白幕、左右に提灯、すみに梅の花（文字のない飾りだけ）
+function drawStoryBack(g, t){
   const { width: W, height: H, safeTop } = STORY;
   g.fillStyle = STORY_COLOR.paper;
   g.fillRect(0, 0, W, H);
-  // 紅白幕（たて縞）とひも
+  drawStoryWaves(g, 0, safeTop - 10, STORY_COLOR.waveTop);
+  drawStoryWaves(g, H - STORY.safeBottom + 20, H, STORY_COLOR.wave);
+  g.lineWidth = 6; g.strokeStyle = STORY_COLOR.ink;
+  g.beginPath(); g.moveTo(0, H - STORY.safeBottom + 20); g.lineTo(W, H - STORY.safeBottom + 20); g.stroke();
+  // 梅の花（盤と文字にかからない、左右のすき間）
+  [[70, 1000, 46, .2], [1010, 960, 40, 1.1], [70, 1625, 36, .7], [1015, 1625, 40, 2], [60, 1330, 30, 1.5], [1020, 1300, 32, .4]]
+    .forEach(([x, y, r, rot]) => drawStoryPlum(g, x, y, r, rot));
+  // 提灯（左に「福」、右に「寿」）
+  const swing = Math.sin(t * 2.2) * .06;
+  drawStoryLantern(g, 85, safeTop + 60, safeTop + 300, "福", swing);
+  drawStoryLantern(g, W - 85, safeTop + 60, safeTop + 300, "寿", -swing);
+  // 紅白幕（たて縞）とひも（上の 250px の帯の下のふちにかける）
   const y = safeTop - 10, h = 70, stripe = 90;
   for (let x = 0, k = 0; x < W; x += stripe, k++) { g.fillStyle = k % 2 ? STORY_COLOR.paper2 : STORY_COLOR.red; g.fillRect(x, y, stripe, h); }
   g.lineWidth = 6; g.strokeStyle = STORY_COLOR.ink;
   g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.moveTo(0, y + h); g.lineTo(W, y + h); g.stroke();
-  // 下のほうに、うすい金の帯（飾り）
-  g.fillStyle = STORY_COLOR.goldLight;
-  g.fillRect(0, H - STORY.safeBottom - 30, W, 14);
 }
 
 // 「ネタモード」「テスト」の小さな札（右上。上の 250px より下）
 function drawStoryMark(g, result){
   const text = result.test ? "テスト" : result.kakutei ? "ネタモード" : "";
   if (!text) return;
-  const w = text.length * 34 + 40, x = STORY.width - w - 40, y = STORY.safeTop + 90;
+  const w = text.length * 34 + 40, x = STORY.width - w - 30, y = STORY.safeTop + 80;
   storyRoundRect(g, x, y, w, 56, 28);
   g.fillStyle = STORY_COLOR.paper2; g.fill();
   g.lineWidth = 4; g.strokeStyle = STORY_COLOR.ink; g.stroke();
@@ -83,37 +150,12 @@ function drawStoryMark(g, result){
 }
 
 // ============================================================
-// 場面 1：ロゴと確率
-// ============================================================
-function drawStoryIntro(g, t, data){
-  const p = clamp01((t - STORY.intro[0]) / (STORY.intro[1] - STORY.intro[0]));
-  const cx = STORY.width / 2, s = popIn(clamp01(p / .35));
-  g.save();
-  g.translate(cx, 780); g.scale(s, s);
-  // ロゴ：赤い丸に「福」＋「お年玉ひろば」
-  g.beginPath(); g.arc(0, -150, 90, 0, Math.PI * 2);
-  g.fillStyle = STORY_COLOR.red; g.fill(); g.lineWidth = 8; g.strokeStyle = STORY_COLOR.ink; g.stroke();
-  g.beginPath(); g.arc(0, -150, 70, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = STORY_COLOR.gold; g.stroke();
-  storyText(g, "福", 0, -146, 96, STORY_COLOR.paper2);
-  storyText(g, SITE_NAME, 0, 30, 120, STORY_COLOR.red);
-  g.restore();
-  // 確率（少し遅れて出る）
-  const q = popIn(clamp01((p - .3) / .35));
-  if (q > 0) {
-    g.save(); g.translate(cx, 1040); g.scale(q, q);
-    storyRoundRect(g, -410, -80, 820, 160, 30);   // 札の幅 820（文字は内側 740 におさめる）
-    g.fillStyle = STORY_COLOR.paper2; g.fill(); g.lineWidth = 6; g.strokeStyle = STORY_COLOR.ink; g.stroke();
-    storyText(g, `${data.odds.t}は ${data.odds.text}`, 0, 0, 80, STORY_COLOR.ink, { max: 740 });
-    g.restore();
-  }
-  storyText(g, CATCH_COPY, cx, 1230, 52, STORY_COLOR.red, { alpha: clamp01((p - .5) / .3) });
-}
-
-// ============================================================
-// 場面 2：ルーレット（wheel）。ゲームごとの場面は STORY_SCENES に足す
+// 場面：ルーレット（wheel）。ゲームごとの場面は STORY_SCENES に足す
 // ============================================================
 // 盤の位置と大きさ（遊ぶ画面の .stage と同じ比率で描く。盤＝舞台の 88%）
-const STORY_WHEEL = { cx: 540, cy: 980, r: 420 };
+// 針の先の上のはし（cy − 舞台の 58.5%）が紅白幕の下、盤の下のはしが 1180 くらい
+const STORY_WHEEL = { cx: 540, cy: 790, r: 340 };
+const STORY_BELOW = 1220;      // 盤の下：吹き出しと結果の札を置く場所の上のはし
 
 // 記録（frames）の時刻 ms の、盤と針の角度（前後のコマのあいだをなめらかにつなぐ）
 function spinAt(spin, ms){
@@ -126,6 +168,8 @@ function spinAt(spin, ms){
   const a = f[lo], b = f[hi], k = (ms - a[0]) / Math.max(1, b[0] - a[0]);
   return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
+// 記録の長さ（秒）＝ 回り始めから止まるまで
+const spinSeconds = spin => spin.frames.length ? spin.frames[spin.frames.length - 1][0] / 1000 : 0;
 
 // 盤の絵（マス・鋲）は1回だけ描いておいて、毎コマ回して貼る
 function makeStoryDisc(spin){
@@ -143,11 +187,11 @@ function drawStoryWheel(g, data, angle, ptr, glow){
   g.beginPath(); g.arc(cx, cy, S / 2, 0, Math.PI * 2);
   g.fillStyle = STORY_COLOR.red; g.fill();
   g.lineWidth = 8; g.strokeStyle = STORY_COLOR.ink; g.stroke();
-  g.beginPath(); g.arc(cx, cy, S / 2 - 10, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = STORY_COLOR.gold; g.stroke();
+  g.beginPath(); g.arc(cx, cy, S / 2 - 9, 0, Math.PI * 2); g.lineWidth = 5; g.strokeStyle = STORY_COLOR.gold; g.stroke();
   // 電球（平らな丸）
   for (let k = 0; k < WHEEL.bulbs; k++) {
-    const a = k * 2 * Math.PI / WHEEL.bulbs - Math.PI / 2, rr = S / 2 - 24;
-    g.beginPath(); g.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 11, 0, Math.PI * 2);
+    const a = k * 2 * Math.PI / WHEEL.bulbs - Math.PI / 2, rr = S / 2 - 20;
+    g.beginPath(); g.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 9, 0, Math.PI * 2);
     g.fillStyle = STORY_COLOR.goldLight; g.fill(); g.lineWidth = 3; g.strokeStyle = STORY_COLOR.ink; g.stroke();
   }
   // 盤（回す）
@@ -169,8 +213,8 @@ function drawStoryWheel(g, data, angle, ptr, glow){
   }
   // 真ん中の飾り（赤い丸に「福」）
   g.beginPath(); g.arc(cx, cy, S * .13, 0, Math.PI * 2);
-  g.fillStyle = STORY_COLOR.red; g.fill(); g.lineWidth = 8; g.strokeStyle = STORY_COLOR.ink; g.stroke();
-  g.beginPath(); g.arc(cx, cy, S * .13 - 12, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = STORY_COLOR.gold; g.stroke();
+  g.fillStyle = STORY_COLOR.red; g.fill(); g.lineWidth = 7; g.strokeStyle = STORY_COLOR.ink; g.stroke();
+  g.beginPath(); g.arc(cx, cy, S * .13 - 10, 0, Math.PI * 2); g.lineWidth = 5; g.strokeStyle = STORY_COLOR.gold; g.stroke();
   storyText(g, "福", cx, cy + 4, S * .1, STORY_COLOR.paper2);
   // 針（遊ぶ画面の針の絵と同じ形。軸は金の丸の中心。位置と大きさは WHEEL_SPIN.ptrTop / ptrWidth）
   const W = S * WHEEL_SPIN.ptrWidth / 100, unit = W / 40;
@@ -185,46 +229,43 @@ function drawStoryWheel(g, data, angle, ptr, glow){
   g.restore();
 }
 
-// 吹き出し（「5000円 ！？」など）
+// 吹き出し（「5000円 ！？」など）。盤の下に出す（盤と重ならない）
 function drawStoryBubble(g, text, p){
   const s = popIn(clamp01(p / .25));
   if (s <= 0) return;
-  g.save(); g.translate(STORY.width / 2, 470); g.scale(s, s);
-  storyRoundRect(g, -300, -60, 600, 120, 30);
+  g.save(); g.translate(STORY.width / 2, STORY_BELOW + 110); g.scale(s, s);
+  storyRoundRect(g, -340, -75, 680, 150, 30);
   g.fillStyle = STORY_COLOR.paper2; g.fill(); g.lineWidth = 6; g.strokeStyle = STORY_COLOR.ink; g.stroke();
-  storyText(g, text, 0, 2, 70, STORY_COLOR.red);
+  storyText(g, text, 0, 2, 80, STORY_COLOR.red, { max: 620 });
   g.restore();
 }
 
 const STORY_SCENES = {
-  // ルーレット：記録した動きを、場面の長さに縮めて再生する
+  // ルーレット：記録した動きを、等倍の速さでそのまま再生する。止まったら、止まったマスを光らせる
   wheel(g, t, data){
-    const [a, b] = STORY.spin, spin = data.spin;
-    const total = spin.frames.length ? spin.frames[spin.frames.length - 1][0] : 0;
-    const p = clamp01((t - a) / ((b - a) * STORY.spinUse));      // 0→1 で記録の最初から最後まで
-    const ms = p * total;
-    const [angle, ptr] = t >= b ? spinAt(spin, total) : spinAt(spin, ms);
-    const stopped = p >= 1;
-    const resultFade = t > STORY.result[0] ? clamp01((t - STORY.result[0]) / .4) : 0;
-    g.save();
-    g.globalAlpha = 1 - resultFade * .6;      // 結果の場面では、盤をうすくする
-    storyText(g, "お年玉 福引き大会", STORY.width / 2, 470, 64, STORY_COLOR.red, { alpha: t < b ? 1 : 1 - resultFade });
+    const spin = data.spin, end = spinSeconds(spin);
+    const [angle, ptr] = spinAt(spin, Math.min(t, end) * 1000);
+    const stopped = t >= end;
     drawStoryWheel(g, data, angle, ptr, stopped ? .5 + .5 * Math.round((t * 4) % 1) : 0);
-    g.restore();
+    // 回っている間、盤の下に確率（吹き出しが出たら消す）
+    const teased = spin.events.some(([evMs, text]) => text && t * 1000 >= evMs);
+    if (!stopped && !teased && data.odds) storyText(g, `${data.odds.t}は ${data.odds.text}`, STORY.width / 2, STORY_BELOW + 110, 64, STORY_COLOR.ink);
     // 惜しい演出の「！？」（記録の中で出た時刻から、止まるまで）
-    if (t < STORY.result[0]) spin.events.forEach(([evMs, text]) => { if (text && ms >= evMs && !stopped) drawStoryBubble(g, text, (ms - evMs) / 1000); });
+    if (!stopped) spin.events.forEach(([evMs, text]) => { if (text && t * 1000 >= evMs) drawStoryBubble(g, text, t - evMs / 1000); });
   },
 };
+// 場面の長さ（秒）。結果の札が出るまで
+const STORY_SCENE_SECONDS = { wheel: data => spinSeconds(data.spin) };
 
 // ============================================================
-// 場面 3：結果の札
+// 結果の札（盤の下。止まってから STORY.hold 秒あとに出る）
 // ============================================================
-const STORY_KIND_COLOR = { big: STORY_COLOR.red, win: STORY_COLOR.red, near: STORY_COLOR.red, lose: STORY_COLOR.gray };
-function drawStoryResult(g, t, data){
-  const [a] = STORY.result, r = data.result;
+function drawStoryResult(g, t, a, data){
+  const r = data.result;
   const s = popIn(clamp01((t - a) / .45));
   if (s <= 0) return;
-  const cx = STORY.width / 2, top = 1010, w = 900, h = 470;
+  const cx = STORY.width / 2, top = STORY_BELOW, w = 860, h = 330;
+  if (r.t !== "0円") drawStoryConfetti(g, clamp01((t - a) / STORY.resultSec));
   g.save();
   g.translate(cx, top + h / 2); g.scale(s, s); g.rotate((1 - s) * -.08); g.translate(-cx, -(top + h / 2));
   // のし紙のような札：和紙色＋上の帯（惜しいは紅白）
@@ -232,36 +273,38 @@ function drawStoryResult(g, t, data){
   g.fillStyle = r.kakutei || /大当たり|所持品/.test(r.word) ? STORY_COLOR.goldLight : STORY_COLOR.paper2; g.fill();
   g.lineWidth = 8; g.strokeStyle = STORY_COLOR.ink; g.stroke();
   g.save(); storyRoundRect(g, cx - w / 2, top, w, h, 18); g.clip();
-  if (/惜しい/.test(r.word)) for (let x = cx - w / 2, k = 0; x < cx + w / 2; x += 40, k++) { g.fillStyle = k % 2 ? STORY_COLOR.paper2 : STORY_COLOR.red; g.fillRect(x, top, 40, 26); }
-  else { g.fillStyle = r.t === "0円" ? STORY_COLOR.gray : STORY_COLOR.red; g.fillRect(cx - w / 2, top, w, 26); }
+  if (/惜しい/.test(r.word)) for (let x = cx - w / 2, k = 0; x < cx + w / 2; x += 40, k++) { g.fillStyle = k % 2 ? STORY_COLOR.paper2 : STORY_COLOR.red; g.fillRect(x, top, 40, 24); }
+  else { g.fillStyle = r.t === "0円" ? STORY_COLOR.gray : STORY_COLOR.red; g.fillRect(cx - w / 2, top, w, 24); }
   g.restore();
-  g.beginPath(); g.moveTo(cx - w / 2, top + 26); g.lineTo(cx + w / 2, top + 26); g.lineWidth = 5; g.stroke();
-  // 中身
-  storyText(g, `${r.gameName}の結果`, cx, top + 80, 44, STORY_COLOR.ink);
-  storyText(g, r.label || r.t, cx, top + 190, r.label && r.label.length > 8 ? 96 : 140, r.t === "0円" ? STORY_COLOR.gray : STORY_COLOR.red, { max: w - 60 });
-  if (r.word) storyText(g, r.word, cx, top + 305, 50, STORY_COLOR.red, { max: w - 60 });
-  storyText(g, r.kakutei ? "★ネタモード（回数には数えない）" : `${r.tryNo}回目の挑戦`, cx, top + 400, 50, STORY_COLOR.ink);
+  g.beginPath(); g.moveTo(cx - w / 2, top + 24); g.lineTo(cx + w / 2, top + 24); g.lineWidth = 5; g.stroke();
+  // 中身（金額 → ひとこと → 何回目）。ひとことがないときは、金額を少し下げる
+  const word = r.word || "";
+  storyText(g, r.label || r.t, cx, top + (word ? 105 : 125), r.label && r.label.length > 8 ? 84 : 120, r.t === "0円" ? STORY_COLOR.gray : STORY_COLOR.red, { max: w - 70 });
+  if (word) storyText(g, word, cx, top + 200, 44, STORY_COLOR.red, { max: w - 70 });
+  storyText(g, r.kakutei ? "★ネタモード（回数には数えない）" : `${r.tryNo}回目の挑戦`, cx, top + 275, 42, STORY_COLOR.ink, { max: w - 70 });
   g.restore();
-  // URL と注意書き（下の 250px より上）
+  // URL と注意書き（札の下、下の 250px より上）
   const q = clamp01((t - a - .5) / .4);
-  storyText(g, siteUrl().replace(/^https?:\/\//, "").replace(/\/$/, ""), cx, STORY.height - STORY.safeBottom - 150, 40, STORY_COLOR.ink, { alpha: q });
-  storyText(g, "※お金は架空です", cx, STORY.height - STORY.safeBottom - 85, 40, STORY_COLOR.ink, { alpha: q });
+  storyText(g, siteUrl().replace(/^https?:\/\//, "").replace(/\/$/, ""), cx, top + h + 45, 36, STORY_COLOR.ink, { alpha: q });
+  storyText(g, "※お金は架空です" + (data.odds ? `（${data.odds.t}は ${data.odds.text}）` : ""), cx, top + h + 95, 34, STORY_COLOR.ink, { alpha: q });
 }
 
 // ============================================================
 // 1コマを描く（時刻 t 秒と、ゲームの状態 data から）
-//   data = { result:lastResult, spin:記録, disc:盤の絵, odds:{t,text} }
+//   data = { result:lastResult, spin:記録, disc:盤の絵, odds:{t,text}（いちばん大きい賞金の確率） }
 // ============================================================
+// 結果の札が出る時刻と、動画全体の長さ（秒）
+const storyResultAt = data => (STORY_SCENE_SECONDS[data.result.game] || (() => 0))(data) + STORY.hold;
+const storyLength = data => storyResultAt(data) + STORY.resultSec;
+
 function drawStoryFrame(g, t, data){
-  drawStoryBack(g);
-  if (t < STORY.intro[1]) drawStoryIntro(g, t, data);
-  else {
-    const scene = STORY_SCENES[data.result.game];
-    if (scene) scene(g, t, data);
-    drawStoryResult(g, t, data);
-  }
+  drawStoryBack(g, t);
+  const scene = STORY_SCENES[data.result.game];
+  if (scene) scene(g, t, data);
+  drawStoryResult(g, t, storyResultAt(data), data);
   drawStoryMark(g, data.result);
 }
+
 
 // 今の結果で、動画を作れるか（今はルーレットだけ）
 const storyReady = () => !!(lastResult && lastResult.game === "wheel" && lastResult.spin && lastResult.spin.frames.length > 1);
@@ -298,12 +341,12 @@ function recordStory(canvas, data, { onProgress, done, fail }){
   };
   drawStoryFrame(g, 0, data);
   recorder.start(500);
-  const t0 = performance.now();
+  const t0 = performance.now(), length = storyLength(data);   // 動画の長さ（秒）
   (function frame(now){
     const t = (now - t0) / 1000;
-    drawStoryFrame(g, Math.min(t, STORY.seconds), data);
-    onProgress(Math.min(1, t / STORY.seconds));
-    if (t < STORY.seconds + .15) raf = requestAnimationFrame(frame);
+    drawStoryFrame(g, Math.min(t, length), data);
+    onProgress(Math.min(1, t / length));
+    if (t < length + .15) raf = requestAnimationFrame(frame);
     else recorder.stop();
   })(t0);
   return { stop(){ canceled = true; cancelAnimationFrame(raf); if (recorder.state !== "inactive") recorder.stop(); } };
@@ -313,7 +356,7 @@ function recordStory(canvas, data, { onProgress, done, fail }){
 function storyStill(data){
   const c = document.createElement("canvas");
   c.width = STORY.width; c.height = STORY.height;
-  drawStoryFrame(c.getContext("2d"), STORY.seconds - .3, data);
+  drawStoryFrame(c.getContext("2d"), storyLength(data) - .3, data);   // 結果の札が出そろったところ
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
 
@@ -349,7 +392,7 @@ function openStory(){
   $("storyDone").hidden = true;
   $("storyVideo").removeAttribute("src");
   $("storyBar").style.width = "0%";
-  $("storyStatus").textContent = "動画を作っています（約8秒）。この画面を開いたままにしてください";
+  $("storyStatus").textContent = `動画を作っています（約${Math.round(storyLength(data))}秒）。この画面を開いたままにしてください`;
   $("storyInfo").textContent = "形式：" + (storyMimeType() || "なし");
   let job = null;
   const close = () => { if (job) job.stop(); box.hidden = true; };
