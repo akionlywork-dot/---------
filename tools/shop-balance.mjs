@@ -89,8 +89,8 @@ function simulate(game, prices, runs = 2000){
   return order.map((x, k) => ({ name:x.name, price:x.price, t: median(results[k].t), ops: median(results[k].ops) }));
 }
 
-// 値段を見やすく丸める（1000円まで 100円きざみ、1万円まで 500円、10万円まで 1000円、その上は 1万円きざみ）
-const nice = v => { const d = v < 1000 ? 100 : v < 10000 ? 500 : v < 100000 ? 1000 : 10000; return Math.max(100, Math.round(v / d) * d); };
+// 値段を切りのいい数字に丸める（1000円まで 100円きざみ、1万円まで 1000円、10万円まで 5000円、その上は 1万円きざみ）
+const nice = v => { const d = v < 1000 ? 100 : v < 10000 ? 1000 : v < 100000 ? 5000 : 10000; return Math.max(100, Math.round(v / d) * d); };
 const scaled = (prices, k) => ({ speed: prices.speed.map(v => nice(v * k)), kin: prices.kin.map(v => nice(v * k)), auto: nice(prices.auto * k), skip: nice(prices.skip * k) });
 const total = rows => rows.at(-1).t;
 

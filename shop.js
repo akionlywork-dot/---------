@@ -30,17 +30,17 @@
 const SHOP = {
   // 能力の値段（遊びごと。お金はどの遊びで得ても同じ財布に入る）
   //   遊びごとに、1枚の平均獲得額と1回の時間がちがうので、「その遊びだけで約30分で全部そろう」ように値段を変えてある
-  //   （node tools/shop-balance.mjs で計算。値段を変えたら、もう一度動かして何分になるか確かめる）
+  //   （node tools/shop-balance.mjs で計算した案を、切りのいい数字にした。値段を変えたら、もう一度動かして何分になるか確かめる）
   //   speed=高速回転 Lv1〜3 の値段, kin=親戚の値段（おばあちゃん→おじいちゃん→おばさん→おじさん の順に1人ずつ）
   //   auto=オート回し, skip=演出スキップ
   prices: {
-    wheel:  { speed:[400, 2000, 8000],  kin:[700, 4000, 14000, 69000],   auto:21000, skip:41000 },
-    slot:   { speed:[400, 2000, 7500],  kin:[600, 4000, 13000, 63000],   auto:19000, skip:38000 },
-    kuji:   { speed:[700, 3500, 14000], kin:[1000, 7000, 23000, 110000], auto:34000, skip:69000 },
-    kagami: { speed:[500, 2500, 11000], kin:[900, 5500, 18000, 88000],   auto:27000, skip:53000 },
-    gara:   { speed:[600, 3000, 12000], kin:[1000, 6000, 20000, 99000],  auto:30000, skip:59000 },
-    card:   { speed:[600, 3000, 12000], kin:[1000, 6000, 20000, 100000], auto:30000, skip:60000 },
-    dice:   { speed:[500, 2500, 11000], kin:[900, 5500, 18000, 88000],   auto:26000, skip:53000 },
+    wheel:  { speed:[300, 2000, 8000],  kin:[500, 4000, 15000, 70000],   auto:20000, skip:40000 },
+    slot:   { speed:[300, 2000, 8000],  kin:[500, 4000, 15000, 60000],   auto:20000, skip:40000 },
+    kuji:   { speed:[500, 4000, 15000], kin:[1000, 7000, 25000, 100000], auto:35000, skip:70000 },
+    kagami: { speed:[500, 3000, 10000], kin:[1000, 6000, 20000, 90000],  auto:25000, skip:50000 },
+    gara:   { speed:[500, 3000, 10000], kin:[1000, 6000, 20000, 100000], auto:30000, skip:60000 },
+    card:   { speed:[500, 3000, 10000], kin:[1000, 6000, 20000, 100000], auto:30000, skip:60000 },
+    dice:   { speed:[500, 3000, 10000], kin:[1000, 6000, 20000, 90000],  auto:25000, skip:50000 },
   },
   speedRate: [1, 2/3, .4, .25],   // 高速 Lv0〜3：演出の時間を何倍にするか（Lv1 約3分の2、Lv2 約4割、Lv3 約4分の1）
   teaseMin: .5,                   // 「ため」と惜しい演出は、高速でもこの倍より短くしない（消さない）
@@ -73,7 +73,7 @@ const SHOP = {
     { id:"console", name:"ゲーム機",       ic:"🎮", price:30000 },
     { id:"bike",    name:"自転車",         ic:"🚲", price:50000 },
     { id:"trip",    name:"家族旅行",       ic:"🧳", price:100000 },
-    { id:"house",   name:"家",             ic:"🏠", price:30000000 },
+    { id:"jiritsu", name:"経済的自立",     ic:"🌅", price:100000000 },   // いちばんの目標（遺産相続チャンスがあって、やっと届く）
   ],
 };
 
@@ -216,6 +216,7 @@ const Shop = (() => {
   const test = {
     add(n = 10000){ if (!Release.dev) return; w = load(); w.yen += n; save(); },
     zero(){ if (!Release.dev) return; w = blank(); save(); },
+    inherit(){ if (!Release.dev) return; try { sessionStorage.setItem("inherit", "1"); Release.notice("次の1回で、遺産相続チャンスが起こります"); } catch (e) {} },
     all(){
       if (!Release.dev) return;
       w = load();
@@ -261,7 +262,7 @@ if (document.getElementById("shopbtn")) document.addEventListener("DOMContentLoa
     <div class="shop-tabs" role="tablist"><button data-tab="ability">能力</button><button data-tab="early">先に解放</button><button data-tab="wish">ほしい物</button></div>
     <ul class="shop-list" id="shopList"></ul>
     <div class="shop-dev" id="shopDev" hidden><small>🛠 テストモードだけの隠し操作</small>
-      <button data-dev="add">+10000円</button><button data-dev="all">全部買う</button><button data-dev="zero">さいふを0に</button></div>
+      <button data-dev="add">+10000円</button><button data-dev="all">全部買う</button><button data-dev="zero">さいふを0に</button><button data-dev="inherit">次に遺産を起こす</button></div>
     <p class="shop-note">※お金はすべて架空です。本物のお金とは関係ありません。お金を払うこともありません。</p>
   </div>`;
   document.body.appendChild(sheet);
@@ -380,7 +381,7 @@ if (document.getElementById("shopbtn")) document.addEventListener("DOMContentLoa
     auto.timer = setInterval(() => {
       // 画面が見えていないとき（タブが裏のとき）・遊びが変わったとき・決めた回数になったら止める
       if (document.hidden || mode !== auto.game || auto.count >= SHOP.autoMax) { stopAuto(); return; }
-      if (Date.now() - auto.last < auto.gap) return;
+      if (Date.now() - auto.last < auto.gap || (typeof inheriting !== "undefined" && inheriting)) return;   // 遺産相続の画面のあいだは待つ
       AUTO_STEP[mode]();
     }, 250);
     renderAuto();
