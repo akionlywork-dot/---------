@@ -112,7 +112,8 @@ function renderBook(){
   $("list").innerHTML = all.slice(-LIST_COUNT).reverse().map(x => {
     const t = new Date(x.d);
     const gm = grandmaItem(x.t);   // おばあちゃんの所持品ルーレットで出た資産なら、名前もそえる
-    return `<li>${monthDay(t)} ${pad2(t.getHours())}:${pad2(t.getMinutes())}　${GAME_NAMES[x.m] || ""}　${gm ? `👵${gm.name} ` : ""}${x.t}${x.s ? "　★確定" : ""}</li>`;
+    const ih = inheritItem(x.t);   // 遺産相続チャンスで出た遺産なら、名前もそえる
+    return `<li>${monthDay(t)} ${pad2(t.getHours())}:${pad2(t.getMinutes())}　${GAME_NAMES[x.m] || ""}　${gm ? `👵${gm.name} ` : ih ? `📜遺産 ${ih.name} ` : ""}${x.t}${x.s ? "　★確定" : ""}</li>`;
   }).join("");
 
   $("clr").textContent = "ぜんぶ消す";

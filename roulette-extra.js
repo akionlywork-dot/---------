@@ -174,6 +174,12 @@ function payMore(table){
   let html = `<p class="pay-note">確率は <b>ぽち袋1枚ごと</b> です。`;
   if (n > 1 && pTop && pTop.p > 0) html += `今は親戚がいて1回で${n}枚引くので、${top.t}が出る見込みは 1回で約${n}/${Math.round(1 / pTop.p)} です。`;
   html += "</p>";
+  // 遺産相続チャンス（roulette-inherit.js）：どの遊びでも、1回の操作ごとに 1/oneIn。遺産ルーレットの中身と確率
+  const wsum = INHERIT.table.reduce((a, x) => a + x.w, 0);
+  const inheritList = INHERIT.table.map(x => `${x.name} ${manYen(x.t)}（約${Math.round(x.w / wsum * 100)}%）`).join("・");
+  html += `<p class="pay-note">📜<b>遺産相続チャンス</b>：1回の操作ごとに 1/${INHERIT.oneIn}`
+    + (INHERIT.afterAllAbilities ? "（どれか1つの遊びで、ショップの能力を全部そろえると起こるようになる）" : "")
+    + `。遠い親戚から遺産が届き、遺産ルーレットで中身が決まる：${inheritList}</p>`;
   if (!Shop.has("detail")) return html;
   // 詳細：金額ごとの確率（1/〇〇）と、自分がこの遊びで出した回数（お年玉帳から。確定モードは数えない）
   const mine = readBook().filter(x => !x.s && x.m === mode);
