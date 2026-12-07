@@ -32,11 +32,10 @@
 <script src="schedule.js"></script>
 <script src="prizes.js"></script>
 
-<!-- タイトルとキャッチコピー。確率（id="topOdds"）は home.js が賞金表から書く -->
+<!-- タイトル（キャッチコピーと確率の表示は外した。見た目の CSS は home.css の .catch に残してある） -->
 <h1>お年玉ひろば</h1>
 <!-- 先行プレイの間（2026/12/10 0:00 日本時間より前）だけ、タイトルの下に大きく出す帯。home.js が出し入れする（見た目は home.css の .early-banner） -->
 <p class="early-banner" id="earlyBanner" hidden>先行プレイバージョン<small id="earlyNote"></small></p>
-<p class="catch">君の手でお年玉をつかみ取れ<small id="topOdds"></small></p>
 
 <!-- 遊びのメニュー（公開する順）。?m= で、どの遊びを開くかを roulette2.html に伝える
      data-id は schedule.js の GAME_LIST の id。まだ解放されていない遊びは home.js がシルエットにする -->
@@ -60,7 +59,7 @@
   <button id="book">お年玉帳</button>
   <a class="share" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a>
 </div>
-<p class="notes">※お金は架空です。本当のお金はもらえません</p>
+<p class="notes">※あなたのお年玉を予想するものではありません。</p>
 
 <!-- 右上の「？」：押すと遊び方のパネルが下から出る -->
 <button class="help-btn" id="helpBtn" aria-label="遊び方">？</button>

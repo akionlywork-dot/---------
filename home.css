@@ -66,7 +66,7 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 .early-banner[hidden]{display:none}
 .early-banner small{display:block;margin-top:3px;font-size:12.5px;letter-spacing:.02em;line-height:1.4;color:var(--c-gold-light)}
 
-/* ===== キャッチコピーと確率 ===== */
+/* ===== キャッチコピーと確率（今は index.html から外していて、使っていない。戻すとき用に残す） ===== */
 .catch{position:relative;z-index:1;margin:6px 0 0;font-size:clamp(17px,5vw,21px);color:var(--c-red);text-align:center;letter-spacing:.04em;
   background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 16px}
 .catch small{display:block;font-size:14px;color:var(--c-outline)}

@@ -17,12 +17,9 @@ const LIST_COUNT = 12;           // お年玉帳の一覧に出す記録の数�
 const $ = id => document.getElementById(id);           // id で画面の部品を取り出す
 const pad2 = n => String(n).padStart(2, "0");          // 5 → "05"
 const monthDay = date => `${date.getMonth() + 1}/${date.getDate()}`;   // "1/2" の形の日付
-const topOdds = bigPrizeOdds(items)[0];                // いちばん大きい賞金と確率 {t:"10000円", text:"1/10000"}
+const topOdds = bigPrizeOdds(items)[0];                // いちばん大きい賞金と確率 {t:"10000円", text:"1/10000"}（Xでシェアの文で使う）
+// ※ ホームのキャッチコピーと確率の表示（.catch と #topOdds）は外した
 
-// ============================================================
-// キャッチコピーの下の確率（賞金表から自動）
-// ============================================================
-$("topOdds").textContent = `${topOdds.t}は ${topOdds.text}`;
 
 // ============================================================
 // メニュー：まだ解放されていない遊びは、シルエット（黒いかげ）と「？？？」にして押せなくする
