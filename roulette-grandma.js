@@ -199,7 +199,7 @@ function startGrandma(i){
 function spinGrandma(){
   const k = drawGrandmaItem(), item = GRANDMA.table[k];
   showMessage("どれが出る？");
-  spinWheelTo(k, GRANDMA_COUNT, { duration: GRANDMA_TIME.spin, turns: WHEEL_SPIN.turns + 2 }, () => {
+  spinWheelTo(k, GRANDMA_COUNT, { duration: GRANDMA_TIME.spin, turns: WHEEL_SPIN.turns + 2, look: grandmaLook }, () => {
     // 結果：ふつうの賞金と同じように記録してお祝いする（お年玉帳には金額だけが残る）
     stage.classList.add("jackpot");
     setTimeout(() => stage.classList.remove("jackpot"), 5000);

@@ -95,6 +95,7 @@ const WHEEL_SPIN = {
   ptrClick: 25,       // 「カチッ」を続けて鳴らす いちばん短い間かく（ミリ秒）
   ptrMargin: 2.5,     // 止める位置を、鋲が針から外れる角度より さらにこれだけ離す（止まったあとのゆれ settle より大きく）
 };
+let lastSpin = null;         // 最後に回したルーレットの動きの記録（spinWheelTo が書く。ストーリー用の動画 story-video.js で使う）
 const POINTER_ANGLE = 270;   // 針がある向き（上）を、盤の角度で表したもの
 
 // 盤の角度 angle のとき、針が指しているマスの番号（count=マスの数）
@@ -246,6 +247,13 @@ function spinWheelTo(i, count, opts = {}, done){
   const mainEnd = startAngle + distance;            // 最初に止まる角度
   const final = mainEnd - fakeShift;                // 本当に止まる角度（目標）
 
+  // ストーリー用の動画（story-video.js）のために、この回の動きを覚えておく：
+  //   frames=[経過ミリ秒, 盤の角度, 針の角度] をコマごとに / events=[経過ミリ秒, 文字]（「5000円 ！？」が出た時刻）
+  const rec = lastSpin = { count, i, look: opts.look || wheelLook, final, frames: [], events: [], t0: performance.now() };
+  const note = () => rec.frames.push([performance.now() - rec.t0, wheelAngle, pointer.angle]);
+  note();
+  const teaseStart = onTease && (() => { rec.events.push([performance.now() - rec.t0, opts.teaseText || ""]); onTease(); });
+
   // 動きを「区切り」に分けて、順番に動かす。at(p) は 0→1 の進み具合から角度を返す
   const parts = [];
   if (back) parts.push({ ms: WHEEL_SPIN.windupTime, at: p => before - back * easeOut(p) });
@@ -259,14 +267,14 @@ function spinWheelTo(i, count, opts = {}, done){
   }
   if (tease === "fake") {
     // 大賞に止まった…！？（止まったまま）→ ずるっと本当のマスへ
-    parts.push({ ms: TIMING.wheelTeasePause, start: onTease, at: () => mainEnd });
+    parts.push({ ms: TIMING.wheelTeasePause, start: teaseStart, at: () => mainEnd });
     parts.push({ ms: TIMING.wheelTeaseSlide, at: p => mainEnd + (final - mainEnd) * easeInOut(p) });
   }
   if (tease === "wobble") {
     // 境目の上でぐらぐら（大賞のマスに3回はみ出して、3回とも戻ってくる）
     // 鋲が針から外れる手前（release の 1.5度手前）まで押しこんで戻る＝針はぐいっと倒れるが、大賞には落ちない
     const over = Math.max(0, release - 1.5 - (-gap));
-    parts.push({ ms: TIMING.wheelWobble, start: onTease, at: p => final - nearSide * over * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p * .45) });
+    parts.push({ ms: TIMING.wheelWobble, start: teaseStart, at: p => final - nearSide * over * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p * .45) });
   }
   if (!REDUCED_MOTION) {
     // 止まったあと、盤が少しだけゆれて落ち着く
@@ -288,6 +296,7 @@ function spinWheelTo(i, count, opts = {}, done){
     wheelAngle = k < parts.length ? parts[k].at(Math.min((now - partStart) / parts[k].ms, 1)) : final;
     wheelCanvas.style.transform = `rotate(${wheelAngle}deg)`;
     movePointer(wheelAngle, prev, count, Math.min((now - last) / 1000, .05));
+    note();
     last = now;
     // 「カチッ」はふつう、鋲が針に当たったとき（movePointer）に鳴る。
     // 針が倒れたままで鋲に当たらずに境目を通ったときだけ、ここで小さく鳴らす（速いときに音がぬけないように）
@@ -306,6 +315,7 @@ function spinWheelTo(i, count, opts = {}, done){
     (function relax(now){
       const touching = movePointer(final, final, count, Math.min((now - relaxLast) / 1000, .05) || 1 / 60);
       relaxLast = now;
+      note();
       if ((touching || Math.abs(pointer.angle) < .2) && Math.abs(pointer.speed) < 3) return;
       if (now - relaxStart < 4000) requestAnimationFrame(relax);
     })(relaxStart);
@@ -341,6 +351,7 @@ function spin(){
     nearSide: near ? bigNeighbor[1] : 0,
     duration: near ? TIMING.wheelSpinNear : TIMING.wheelSpin,
     tease,
+    teaseText: big + " ！？",
     onTease: () => { showMessage(big + " ！？"); SE.play("reach"); },
   }, () => {
     if (grandma) { startGrandma(i); return; }   // 100円のマスが外れて、おばあちゃんの所持品ルーレットへ

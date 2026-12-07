@@ -468,6 +468,12 @@ function award(prize, near, nearText, again){
 
   updateStatus();
   lastResult = {t:prize.t, gameName:GAME_NAMES[mode], game:mode, kakutei:isKakutei(), tryNo:statsOf().plays};
+  // ストーリー用の動画（story-video.js）で使う：ひとこと・テストかどうか・ルーレットの動きの記録
+  const gm = grandmaItem(prize.t);
+  lastResult.word = near ? "惜しい！" + nearText : gm ? "おばあちゃんの所持品！" : yen >= BIG_PRIZE_YEN ? "大当たり！" : yen > 0 ? "" : "残念…";
+  lastResult.label = gm ? `👵${gm.name}　${manYen(prize.t)}` : prize.t;
+  lastResult.test = Release.dev;
+  lastResult.spin = mode === "wheel" && typeof lastSpin !== "undefined" ? lastSpin : null;
   $("save").hidden = false;
   onChange.forEach(fn => fn());   // 挑戦回数・シェアのボタンなどを書きかえる
   return false;
