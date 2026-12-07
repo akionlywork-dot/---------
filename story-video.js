@@ -435,8 +435,12 @@ function showStoryDone(blob, type, data, failText){
   video.hidden = !blob;
   if (blob) { video.src = URL.createObjectURL(blob); video.play().catch(() => {}); }
   $("storySave").hidden = !blob;
-  $("storySave").onclick = () => shareOrDownload(blob, `otoshidama-story.${ext}`);
-  $("storyStill").onclick = async () => shareOrDownload(await storyStill(data), "otoshidama-story.png");
+  $("storySave").onclick = () => InApp.on
+    ? InApp.saveHelp(null, () => storyStill(data))                  // インスタなどアプリの中：動画は保存できないので、静止画をすすめる（schedule.js）
+    : shareOrDownload(blob, `otoshidama-story.${ext}`);
+  $("storyStill").onclick = async () => InApp.on
+    ? InApp.saveHelp(await storyStill(data))                        // アプリの中：画像を出して「長押しで保存」
+    : shareOrDownload(await storyStill(data), "otoshidama-story.png");
   // MP4 が作れたとき：ふつうの手順 ／ WebM だけ・作れなかったとき：静止画と画面収録の案内
   $("storySteps").hidden = !mp4;
   $("storyWebm").hidden = mp4;

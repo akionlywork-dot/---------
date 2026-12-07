@@ -241,3 +241,68 @@ const Release = (function () {
            phase, refresh, onChange, notice, setTestMode, local, launchAt, launchText,
            today, todayKey: () => key(today()), stampDays, readStamps };
 })();
+
+// ============================================================
+// アプリの中のブラウザ（インスタ・Facebook・LINE・TikTok などからリンクを開いたとき）
+// ============================================================
+// アプリの中のブラウザでは、ダウンロードや共有画面が使えず、「画像で保存」「ストーリー用の動画」が保存できないことが多い。
+//   ① 開いたとき：上に「外部ブラウザで開いてね」の案内を出す（× で閉じると、そのタブでは もう出さない）
+//   ② 保存ボタンを押したとき：画像を大きく出して「長押しで保存」と案内する（InApp.saveHelp）。動画はできないので、静止画をすすめる
+// 自分のパソコンで見た目を確かめるときは ?inapp=1 をつけて開く
+const InApp = (() => {
+  const ua = navigator.userAgent || "";
+  const name = /Instagram/i.test(ua) ? "インスタ" : /FBAN|FBAV/i.test(ua) ? "Facebook" : /\bLine\//i.test(ua) ? "LINE"
+    : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? "TikTok" : (Release.local && /[?&]inapp=1/.test(location.search)) ? "インスタ" : "";
+  const on = !!name;
+  const android = /Android/i.test(ua);
+  const how = android
+    ? "右上の「︙」から「外部ブラウザで開く（Chromeで開く）」"
+    : "右上の「…」から「外部ブラウザで開く（Safariで開く）」";
+  // Android は、Chrome で開くボタンも出す（うまく開かない端末もあるので、文の案内も残す）
+  const chromeLink = () => "intent://" + location.href.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end";
+  const CARD = "background:#fff8ea;color:#3a2a20;border:3px solid #3a2a20;border-radius:14px;";
+  const BTN = "font:inherit;font-size:16px;padding:8px 18px;border:3px solid #3a2a20;border-radius:999px;cursor:pointer;";
+  const chromeBtn = () => android ? `<a href="${chromeLink()}" style="${BTN}display:inline-block;background:#b3202a;color:#fff;text-decoration:none;margin:4px">Chromeで開く</a>` : "";
+
+  // ① 開いたときの案内
+  function banner(){
+    try { if (sessionStorage.getItem("inapp-closed")) return; } catch (e) {}
+    const el = document.createElement("div");
+    el.className = "inapp-banner";
+    el.setAttribute("role", "note");
+    el.style.cssText = CARD + "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:70;width:min(92vw,400px);box-sizing:border-box;" +
+      "padding:10px 40px 10px 14px;font-size:14px;line-height:1.5";
+    el.innerHTML = `<b style="color:#b3202a">${name}の中で開いています</b><br>` +
+      `このままだと「画像で保存」「ストーリー用の動画」が保存できないことがあります。${how}を選んでから遊んでください。` +
+      `${android ? `<div style="text-align:center;margin-top:6px">${chromeBtn()}</div>` : ""}` +
+      `<button aria-label="閉じる" style="position:absolute;right:6px;top:4px;font:inherit;font-size:22px;background:none;border:0;color:#3a2a20;cursor:pointer">×</button>`;
+    el.querySelector("button").onclick = () => { el.remove(); try { sessionStorage.setItem("inapp-closed", "1"); } catch (e) {} };
+    document.body.appendChild(el);
+  }
+
+  // ② 保存の代わりの画面。image=画像のBlob（なければ文だけ）、still=静止画を作る関数（動画のときに「かわりに静止画」ボタンを出す）
+  //   画像は data: のURLにして出す（アプリの中のブラウザでは、blob: より長押しで保存しやすい）
+  async function saveHelp(image, still){
+    const url = image ? await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(""); r.readAsDataURL(image); }) : "";
+    const box = document.createElement("div");
+    box.className = "inapp-save";
+    box.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(20,16,12,.82);display:grid;place-items:center;padding:16px;overflow:auto";
+    box.innerHTML = `<div style="${CARD}width:min(92vw,400px);box-sizing:border-box;padding:14px;text-align:center;font-size:15px;line-height:1.6">` +
+      (image
+        ? `<b style="color:#b3202a;font-size:18px">画像を長押しして保存してください</b>` +
+          `<img src="${url}" alt="保存する画像" style="display:block;width:100%;max-height:58vh;object-fit:contain;margin:10px 0;border:2px solid #3a2a20;border-radius:8px">`
+        : `<b style="color:#b3202a;font-size:18px">${name}の中では、動画を保存できません</b><br>`) +
+      `<small>うまく保存できないときは、${how}を選んで開き直してから、もう一度遊んでください（今の結果は引きつげません）</small>` +
+      `<div style="margin-top:10px">${!image && still ? `<button data-still style="${BTN}background:#b3202a;color:#fff;margin:4px">かわりに静止画を出す</button>` : ""}` +
+      `${chromeBtn()}<button data-close style="${BTN}background:#fff8ea;color:#3a2a20;margin:4px">閉じる</button></div></div>`;
+    const close = () => box.remove();
+    box.querySelector("[data-close]").onclick = close;
+    box.onclick = e => { if (e.target === box) close(); };
+    const stillBtn = box.querySelector("[data-still]");
+    if (stillBtn) stillBtn.onclick = async () => { close(); saveHelp(await still()); };
+    document.body.appendChild(box);
+  }
+
+  if (on) { if (document.body) banner(); else document.addEventListener("DOMContentLoaded", banner); }
+  return { on, name, saveHelp };
+})();

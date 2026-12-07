@@ -82,6 +82,7 @@ function saveResultImage(){
   text(siteUrl().replace(/^https?:\/\//, ""), 28, INK, 1220);
 
   canvas.toBlob(async blob => {
+    if (InApp.on) { InApp.saveHelp(blob); return; }   // インスタなどアプリの中では、画像を出して「長押しで保存」（schedule.js）
     const file = new File([blob], "otoshidama.png", {type: "image/png"});
     if (navigator.canShare && navigator.canShare({files: [file]})) {
       try { await navigator.share({files: [file]}); return; } catch (e) {}
