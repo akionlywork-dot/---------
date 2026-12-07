@@ -1,0 +1,10 @@
+# お年玉ひろば：検索エンジン向けの案内
+# ※ GitHub Pages の「リポジトリ名のフォルダ」で公開しているあいだは、検索エンジンはドメインのいちばん上の robots.txt しか読まないので、
+#    このファイルは読まれない。サイトマップは Search Console から直接送る（はじめに.txt の「検索に出す」を見る）。
+#    独自ドメインなどで、いちばん上に置かれたときに働く。
+# 検索に出したくないページは、ここで止めずに、ページの中の <meta name="robots" content="noindex"> で止めている
+# （ここで止めると、noindex が読まれなくなるため）
+User-agent: *
+Allow: /
+
+Sitemap: https://akionlywork-dot.github.io/---------/sitemap.xml

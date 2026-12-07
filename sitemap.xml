@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- お年玉ひろば：検索エンジンに知らせるページの一覧
+     入れるのは、だれでも遊べるページだけ（ホームと、遊ぶ画面）。遊ぶ画面の ?m=slot などは同じページなので入れない。
+     試聴ページ・テスト用のページ・OGP画像のもとは noindex なので入れない。
+     公開URLを変えるときは、はじめに.txt の「公開URLを変えるとき」を見る -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://akionlywork-dot.github.io/---------/</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+  <url>
+    <loc>https://akionlywork-dot.github.io/---------/roulette2.html</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
+</urlset>
