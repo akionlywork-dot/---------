@@ -154,7 +154,8 @@ function renderPay(){
   else if (mode === "kuji") html = head("運勢と金額", "運勢") + table.map((x, k) => `<tr><td>${x.f}</td><td>${x.t === "もう一回" ? "ひき直し" : x.t}</td>${odds(k)}</tr>`).join("") + foot("ひいた運勢の金額がもらえる");
   else if (mode === "gara") html = head("玉の色と金額", "玉") + table.map((x, k) => `<tr><td><span class="dot" style="background:${ballColor(x.t)}"></span></td><td>${x.t}</td>${odds(k)}</tr>`).join("") + foot("出てきた玉の金額がもらえる");
   else {   // ルーレットとカードは、同じ金額をまとめて出す
-    const rows = oddsByAmount(table, luckMode).map(x => `<tr><td>${x.t}</td><td class="odds">${x.text}</td></tr>`).join("");
+    let rows = oddsByAmount(table, luckMode).map(x => `<tr><td>${x.t}</td><td class="odds">${x.text}</td></tr>`).join("");
+    if (mode === "wheel") rows += `<tr><td>？？？<br><small>ひみつの確定演出</small></td><td class="odds">1/${GRANDMA.oneIn}</td></tr>`;   // おばあちゃん（roulette-grandma.js）
     html = head("あたり表", "金額") + rows + foot(mode === "card" ? "3枚から1枚えらぶ。めくった金額がもらえる。「もう一回」はえらび直し" : "針が止まったマスの金額。「もう一回」は自動でもう一度回る");
   }
   $("pay").innerHTML = html;

@@ -55,12 +55,14 @@ const sliceAtPointer = angle => Math.floor((((POINTER_ANGLE - angle) % 360) + 36
 
 function spin(){
   if (!startRound()) return;
-  const i = drawPrize();
+  resetGrandmaWheel();               // おばあちゃんの盤になっていたら、ふつうの盤に戻す（roulette-grandma.js）
+  const grandma = grandmaComes();    // 10万回に1回、おばあちゃんが来る（来るときは100円で止める）
+  const i = grandma ? items.findIndex(x => x.t === "100円") : drawPrize();
   // 隣のマスが「大当たり」（BIG_PRIZE_YEN＝3000円以上）なら、「惜しい」にできる
   const isBig = n => yenOf(items[n]) >= BIG_PRIZE_YEN;
   const neighbors = [[(i + SLICE_COUNT - 1) % SLICE_COUNT, -1], [(i + 1) % SLICE_COUNT, 1]].filter(([n]) => isBig(n));   // [マスの番号, どちら側か]
   const bigNeighbor = neighbors.length ? pickOne(neighbors) : null;
-  const near = !isKakutei() && !!bigNeighbor && yenOf(items[i]) < BIG_PRIZE_YEN && Math.random() < NEAR_RATE.wheel;
+  const near = !grandma && !isKakutei() && !!bigNeighbor && yenOf(items[i]) < BIG_PRIZE_YEN && Math.random() < NEAR_RATE.wheel;
 
   // どこで止めるか：マスの真ん中から少しずらす。惜しいときは大賞側の端ギリギリ
   let offset = (Math.random() - .5) * SLICE_ANGLE * WHEEL_SPIN.wobble;
@@ -95,7 +97,8 @@ function spin(){
     if (progress < 1) requestAnimationFrame(frame);
     else {
       stage.classList.remove("spin");
-      finishRound(items[i], near, near ? items[bigNeighbor[0]].t + "の隣！" : "", spin);
+      if (grandma) startGrandma();   // 針が外れて、おばあちゃんの所持品ルーレットへ
+      else finishRound(items[i], near, near ? items[bigNeighbor[0]].t + "の隣！" : "", spin);
     }
   })(startTime);
 }

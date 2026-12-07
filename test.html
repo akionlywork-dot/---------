@@ -58,6 +58,12 @@
     <p><small>「作成」が作りかけの遊びは、テストモードでだけ開ける。作り終わったら schedule.js の ready を true にする</small></p>
   </section>
 
+  <section id="grandmaBox" hidden>
+    <h2>おばあちゃんの所持品ルーレット</h2>
+    <p><small>ふつうは 10万回に1回。テストモードのときだけ、次の1回で必ず出せる</small></p>
+    <button id="grandma">次のルーレットで おばあちゃんを出す</button>
+  </section>
+
   <section>
     <h2>ほかのページ</h2>
     <a class="btn" href="index.html">ホーム</a>
@@ -102,6 +108,13 @@ $("games").innerHTML = GAME_LIST.map(g => {
     <td>${g.ready ? '<span class="ok">できた</span>' : '<span class="wip">作りかけ</span>'}</td><td>${publicState}</td>
     <td>${canPlay ? `<a href="${Release.href(g.id)}">遊ぶ</a>` : ""}</td></tr>`;
 }).join("");
+
+// おばあちゃん：次のルーレット1回だけ必ず出す（roulette-grandma.js が見る）
+$("grandmaBox").hidden = !Release.dev;
+$("grandma").onclick = () => {
+  try { sessionStorage.setItem("grandma", "1"); } catch (e) {}
+  location.href = Release.href("wheel");
+};
 
 // テストの記録
 function testKeys(){

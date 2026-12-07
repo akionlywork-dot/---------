@@ -169,7 +169,8 @@ function renderBook(){
   // 新しい順の一覧
   $("list").innerHTML = all.slice(-LIST_COUNT).reverse().map(x => {
     const t = new Date(x.d);
-    return `<li>${monthDay(t)} ${pad2(t.getHours())}:${pad2(t.getMinutes())}　${GAME_NAMES[x.m] || ""}　${x.t}${x.s ? "　★確定" : ""}</li>`;
+    const gm = grandmaItem(x.t);   // おばあちゃんの所持品ルーレットで出た資産なら、名前もそえる
+    return `<li>${monthDay(t)} ${pad2(t.getHours())}:${pad2(t.getMinutes())}　${GAME_NAMES[x.m] || ""}　${gm ? `👵${gm.name} ` : ""}${x.t}${x.s ? "　★確定" : ""}</li>`;
   }).join("");
 
   $("book").textContent = `お年玉帳をひらく（${normal.length}回）`;
