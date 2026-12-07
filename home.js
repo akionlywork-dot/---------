@@ -44,6 +44,13 @@ document.querySelectorAll(".menu a[data-id]").forEach(a => {
 const newId = Release.newest();
 if (newId) document.querySelector(`.menu a[data-id="${newId}"]`).classList.add("new");
 
+// 公開の段階が変わっていないか、タイルを押す直前にも調べる（開いたまま 12/10 0:00 をまたいだ人のため）。
+// 変わっていたら（先行プレイ → 全面公開）、お知らせを少し見せてから、タイルを今の段階で出し直す（ページを開き直す）
+Release.onChange(() => setTimeout(() => location.reload(), 1800));
+document.querySelector(".menu").addEventListener("click", e => {
+  if (Release.refresh()) e.preventDefault();   // 切り替わったときは、いったん止めて画面を出し直す
+}, true);
+
 // ============================================================
 // 遊び方（右上の「？」）。暗いところ・「とじる」・Escキーで閉じる
 // ============================================================

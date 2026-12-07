@@ -6,12 +6,13 @@
 <meta name="robots" content="noindex">
 <title>テスト用の部屋｜お年玉ひろば</title>
 <!-- 開発・試しプレイ用のページ（ホームからはリンクしていない。URL を直接開く）
-     ここでテストモードを始めると、そのタブの中だけ：
-       ・作りかけ（ready:false）も、公開日前の遊びも、全部遊べる
-       ・記録は "test-" つきの別の場所に保存（一般公開の記録とまざらない）
+     テストのとき：
+       ・作りかけ（ready:false）も、解放日前の遊びも、全部遊べる
+       ・記録は "test-" つきの別の場所に保存（本番のお年玉帳とまざらない）
        ・左下に「テスト中」の札が出る
-     タブを閉じるか「一般公開に戻す」を押すと、ふつうの動きに戻る
-     ※ GitHub Pages では、このURLを知っている人はだれでも開ける（お金も本物の記録も関係ないので問題はない） -->
+     テストへの切り替えは、遊ぶ画面の合言葉（タイトルを3回タップ）：「てすと」でテスト、「ほんばん」で日付どおりに戻す。
+     自分のパソコン（localhost / 127.0.0.1）では、ふつうはテスト。このページのボタンと「日付をかえて見る」も、自分のパソコンでだけ使える
+     ※ GitHub Pages では、このURLを知っている人はだれでも開ける（ここからはテストにできないので、問題はない） -->
 <style>
   body{margin:0;padding:16px;font-family:sans-serif;background:#fbf3e2;color:#3a2a20;line-height:1.5}
   main{max-width:560px;margin:auto}
@@ -41,13 +42,13 @@
     <h2>今のモード</h2>
     <p class="mode" id="mode"></p>
     <p id="day"></p>
-    <a class="btn main-btn" href="test.html?dev=1">テストモードを始める</a>
-    <a class="btn" href="test.html?dev=0&amp;today=0">一般公開に戻す</a>
+    <p><small>切り替え：遊ぶ画面のタイトルを3回タップ → 合言葉「てすと」（テスト）／「ほんばん」（日付どおり）</small></p>
+    <span id="localBtns" hidden><button class="main-btn" id="toTest">テストにする</button><button id="toLive">日付どおり（本番）にする</button></span>
   </section>
 
-  <section>
-    <h2>日付をかえて見る</h2>
-    <p><small>解放の見た目（シルエット・NEW・次の予告）を、その日だとして確かめる。スタンプは押されない</small></p>
+  <section id="dateBox" hidden>
+    <h2>日付をかえて見る（自分のパソコンだけ）</h2>
+    <p><small>先行プレイ・解放の見た目（シルエット・NEW・次の予告）を、その日の 12:00 だとして確かめる。スタンプは押されない。テストのままだと全部開くので、先に「日付どおり（本番）にする」</small></p>
     <input type="date" id="date"> <button id="setDate">この日にする</button> <a class="btn" href="test.html?today=0">本当の今日に戻す</a>
     <p class="days" id="days"></p>
   </section>
@@ -82,12 +83,17 @@
 // ===== テスト用の部屋の中身 =====
 const $ = id => document.getElementById(id);
 const DAY = 24 * 60 * 60 * 1000;
-const toDate = text => { const [y, m, d] = text.split("-").map(Number); return new Date(y, m - 1, d); };
+const toDate = text => new Date(text + "T00:00:00+09:00");   // その日の 0:00（日本時間）
 const md = text => text.slice(5).replace("-", "/").replace(/^0/, "").replace("/0", "/");   // "2026-12-05" → "12/5"
 const todayKey = Release.todayKey();
 
 // 今のモード
-$("mode").textContent = Release.dev ? "テストモード（このタブだけ）" : "一般公開（ふつうの人と同じ）";
+const PHASE_NAMES = {test: "テスト（全部遊べる・記録は別）", early: "先行プレイ（ルーレットだけ）", full: "全面公開（解放日どおり）"};
+$("mode").textContent = PHASE_NAMES[Release.phase()] + (Release.local ? "　※自分のパソコン" : "");
+// 自分のパソコンだけ：ボタンで切り替え・日付をかえて見る
+$("localBtns").hidden = $("dateBox").hidden = !Release.local;
+$("toTest").onclick = () => { Release.setTestMode(true); location.reload(); };
+$("toLive").onclick = () => { Release.setTestMode(false); location.reload(); };
 $("mode").classList.toggle("on", Release.dev);
 $("day").textContent = Release.fakeToday ? `日付：${md(todayKey)}（仮の日付）` : `日付：${md(todayKey)}（本当の今日）`;
 
@@ -98,9 +104,10 @@ $("setDate").onclick = () => { if ($("date").value) location.href = "test.html?t
 $("days").innerHTML = GAME_LIST.filter(g => g.open).map(g => `<button data-day="${g.open}">${md(g.open)} ${g.name}</button>`).join("");
 $("days").onclick = e => { const d = e.target.dataset.day; if (d) location.href = "test.html?today=" + d; };
 
-// 遊びの一覧（「一般の人」は、テストモードでないときに見える状態）
+// 遊びの一覧（「一般の人」は、テストでないときに見える状態。全面公開の前は、先行プレイの遊びだけ）
+const beforeLaunch = new Date(todayKey + "T12:00:00+09:00") < Release.launchAt;
 $("games").innerHTML = GAME_LIST.map(g => {
-  const opened = !g.open || toDate(todayKey) >= toDate(g.open);
+  const opened = beforeLaunch ? EARLY_GAMES.includes(g.id) : !g.open || toDate(todayKey) >= toDate(g.open);
   const publicState = !g.ready ? (opened ? '<span class="wip">準備中</span>' : '<span class="wait">シルエット</span>')
                     : opened ? '<span class="ok">遊べる</span>' : '<span class="wait">シルエット</span>';
   const canPlay = Release.dev || (g.ready && opened);

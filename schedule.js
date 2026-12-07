@@ -1,18 +1,32 @@
-// ===== schedule.js：サイトの設定と、遊びの公開日（解放のしくみ）・来場スタンプ =====
-// 遊びは1つずつ、決まった日に「解放」される（その日の0時から遊べる）。日付はスマホの時計で判定する。
+// ===== schedule.js：サイトの設定と、公開の段階・遊びの解放日・来場スタンプ =====
 // どのページも sound.js → bg.js → schedule.js の順で、body の最初のほうで読み込む。
 //
-// ふつうに開くと「一般公開」の動き。開発用の「テストモード」は test.html から入る（どちらも同じファイルで動く）
-// 確認用の URL（自分だけで使う。このタブを閉じるまで覚えている）：
-//   ?dev=1              … テストモード：作りかけも含めて全部の遊びを開ける・記録は「test-」つきの別の場所に保存
-//                         画面の左下に「テスト中」の札が出る。?dev=0 で一般公開の動きに戻る（?preview=1 も同じ意味）
-//   ?today=2026-12-15   … 今日がその日だとして表示する（解放の見た目の確認用）。?today=0 でもとに戻る
+// 公開の段階は3つ（Release.phase() で調べる）：
+//   "early" 先行プレイ … LAUNCH_AT より前。ルーレットだけ遊べる。ほかの遊びはロック（「全面公開のあと、順次解放」）
+//                         画面の左下に小さく「先行プレイ」と出る
+//   "full"  全面公開   … LAUNCH_AT から。遊びは GAME_LIST の解放日（open）に従って1つずつ開く
+//                         先行プレイの表示・案内はなくなる。開いたままの人も、次の操作で切り替わる
+//   "test"  テスト     … 全部の遊びが遊べる（日付のロックを無視）。記録は "test-" つきの別の場所。左下に「テスト中」
+//                         自分のパソコン（localhost / 127.0.0.1 / ファイルを直接開く）では、ふつうはこれ
+//                         合言葉（タイトルを3回タップ → 入力欄）で切り替える：
+//                           「てすと」  … テストにする（公開サイトでも。この端末のこのブラウザだけ）
+//                           「ほんばん」… 日付で決まる段階（先行プレイ／全面公開）に戻す（自分のパソコンでも）
+//                         ※ 合言葉はページのファイルを読めば分かるので、「知らない人が、うっかり全部開けない」ていどの守り
+//
+// ※ 日付は、見ている人の端末の時計で判定する。端末の日付を変えれば、先行プレイや解放日をずらして見られてしまうが、
+//    お金も景品も本物ではないので、それは許している（サーバーがないので、正しい時刻を知る方法がない）。
+//
+// 自分のパソコンだけで使える確認用の URL（公開サイトでは効かない。このタブを閉じるまで覚えている）：
+//   ?today=2026-12-15   … 今がその日の 12:00（日本時間）だとして動く（段階・解放の見た目の確認用）。?today=0 でもとに戻る
+//                         テストのままだと全部開くので、日付の確認は合言葉「ほんばん」にしてから使う
 
 // ============================================================
-// 公開する遊びと日付（この順番で、メニューにも並ぶ）
-//   id=遊びの名前（roulette2.html?m=〇〇 の 〇〇）, name=画面に出す名前, ic=アイコンの1文字
-//   open=解放する日（"年-月-日"。null は最初から遊べる）, ready=作り終わったか（false なら日付が来ても「準備中」）
+// 日付の設定（ここ1か所にまとめてある。時刻はすべて日本時間 +09:00）
 // ============================================================
+const LAUNCH_AT = "2026-12-10T00:00:00+09:00";   // 全面公開の日時。これより前は「先行プレイ」
+const EARLY_GAMES = ["wheel"];                   // 先行プレイで遊べる遊び
+// 遊びごとの解放日は、下の GAME_LIST の open（"年-月-日" → その日の 0:00 日本時間に開く）
+
 // ============================================================
 // サイトの設定（シェアや OGP で使う）
 // ============================================================
@@ -36,6 +50,12 @@ const STAMP_TITLES = [                       // たまった数でもらえる�
   { count: 21, title: "皆勤賞・お年玉マスター" },
 ];
 
+// ============================================================
+// 公開する遊びと解放日（この順番で、ホームのタイルにも並ぶ）
+//   id=遊びの名前（roulette2.html?m=〇〇 の 〇〇）, name=画面に出す名前, ic=アイコンの1文字
+//   open=解放する日（"年-月-日"。その日の 0:00 日本時間から。null は全面公開と同時）
+//   ready=作り終わったか（false なら日付が来ても「準備中」）
+// ============================================================
 const GAME_LIST = [
   { id: "wheel",  name: "ルーレット",   ic: "福", open: null,         ready: true  },   // 12/10 サイト公開
   { id: "slot",   name: "スロット",     ic: "籤", open: "2026-12-12", ready: true  },
@@ -53,69 +73,95 @@ const GAME_LIST = [
 
 const Release = (function () {
   const DAY = 24 * 60 * 60 * 1000;
+  const JST = 9 * 60 * 60 * 1000;   // 日本時間は 世界標準時 +9時間
 
-  // 確認用の URL を覚えておく（sessionStorage：このタブを閉じると忘れる）
-  const params = new URLSearchParams(location.search);
-  const remember = (key, value) => {
-    try {
-      if (value === "0") sessionStorage.removeItem(key);
-      else if (value) sessionStorage.setItem(key, value);
-      return sessionStorage.getItem(key);
-    } catch (e) { return value && value !== "0" ? value : null; }
-  };
-  if (params.get("preview")) params.set("dev", params.get("preview"));   // 前の名前 ?preview= も使えるように
-  const dev = remember("dev", params.get("dev")) === "1";               // テストモードかどうか
-  const preview = dev;                                                  // 前の名前（ほかのファイルが使っていても動くように）
-  // 保存する場所の名前。テストモードでは "test-" をつけて、一般公開の記録とまざらないようにする
+  // ── テストかどうか（ページを開いたときに1回だけ決める。合言葉で変えたときは、ページを開き直す） ──
+  const MODE_KEY = "otoshidama-site-mode";   // localStorage。"test"=テスト / "live"=日付で決まる段階（合言葉で書く）
+  const local = location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);   // 自分のパソコンで開いている
+  let saved = null;
+  try { saved = localStorage.getItem(MODE_KEY); } catch (e) {}
+  const dev = saved === "test" || (saved !== "live" && local);   // テストかどうか
+  const preview = dev;                                          // 前の名前（ほかのファイルが使っていても動くように）
+  // 合言葉「てすと」「ほんばん」で呼ぶ：test=true でテスト、false で日付で決まる段階に戻す（ページを開き直すと効く）
+  function setTestMode(test){ try { localStorage.setItem(MODE_KEY, test ? "test" : "live"); } catch (e) {} }
+  // 保存する場所の名前。テストでは "test-" をつけて、本番の記録（お年玉帳など）とまざらないようにする
   const saveKey = name => dev ? "test-" + name : name;
-  const fakeToday = remember("today", params.get("today"));
 
-  // "2026-12-12" → その日の0時（スマホの時刻で）
-  const dateOf = text => { const [y, m, d] = text.split("-").map(Number); return new Date(y, m - 1, d); };
-  // 今日の0時
-  function today(){
-    const now = fakeToday && /^\d{4}-\d{2}-\d{2}$/.test(fakeToday) ? dateOf(fakeToday) : new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // ── 確認用の仮の日付 ?today=（自分のパソコンだけ。このタブを閉じるまで覚えている） ──
+  let fakeToday = null;
+  if (local) {
+    const value = new URLSearchParams(location.search).get("today");
+    try {
+      if (value === "0") sessionStorage.removeItem("today");
+      else if (value) sessionStorage.setItem("today", value);
+      fakeToday = sessionStorage.getItem("today");
+    } catch (e) { fakeToday = value && value !== "0" ? value : null; }
+    if (fakeToday && !/^\d{4}-\d{2}-\d{2}$/.test(fakeToday)) fakeToday = null;
   }
+
+  // ── 時刻（すべて日本時間で考える） ──
+  // "2026-12-12" → その日の 0:00（日本時間）
+  const dateOf = text => new Date(text + "T00:00:00+09:00");
+  // 今の時刻（仮の日付があれば、その日の 12:00 日本時間）
+  const now = () => fakeToday ? new Date(fakeToday + "T12:00:00+09:00") : new Date();
+  // 日付 → "2026-12-10"（日本時間の日付）
+  const key = date => new Date(date.getTime() + JST).toISOString().slice(0, 10);
+  // 今日の 0:00（日本時間）
+  const today = () => dateOf(key(now()));
+  const launchAt = new Date(LAUNCH_AT);
   const find = id => GAME_LIST.find(g => g.id === id);
 
-  // 遊べるかどうか（作り終わっていて、公開日が来ている）
+  // ── 今の段階："test" / "early"（先行プレイ）/ "full"（全面公開）。呼ぶたびに時計を見る ──
+  const phase = () => dev ? "test" : now() < launchAt ? "early" : "full";
+
+  // 遊べるかどうか
   function isOpen(id){
     const g = find(id);
     if (!g) return false;
-    if (dev) return true;                 // テストモードは、作りかけ（ready:false）も日付前も全部開ける
-    return g.ready && (!g.open || today() >= dateOf(g.open));
+    const p = phase();
+    if (p === "test") return true;                       // テストは、作りかけ（ready:false）も日付前も全部開ける
+    if (p === "early") return EARLY_GAMES.includes(id);  // 先行プレイは、ルーレットだけ
+    return g.ready && (!g.open || now() >= dateOf(g.open));
   }
-  // 公開日まであと何日か（今日なら 0）
+  // 解放日まであと何日か（今日なら 0）
   function daysUntil(id){
     const g = find(id);
     if (!g || !g.open) return 0;
     return Math.max(0, Math.round((dateOf(g.open) - today()) / DAY));
   }
-  // "12/12" の形の公開日
+  // "12/12" の形の解放日
   function dateText(id){
     const g = find(id);
     if (!g || !g.open) return "";
-    const d = dateOf(g.open);
-    return `${d.getMonth() + 1}/${d.getDate()}`;
+    const [, m, d] = g.open.split("-").map(Number);
+    return `${m}/${d}`;
   }
-  // まだ遊べない遊びの説明（例：「12/12 解放」「あと2日」「準備中」）
+  // まだ遊べない遊びの短い説明（例：「12/12 解放」「あと2日」「準備中」「全面公開のあと、順次解放」）
   function lockText(id){
     if (isOpen(id)) return "";
+    if (phase() === "early") return "全面公開のあと、順次解放";
     const days = daysUntil(id);
     if (days === 0) return "準備中";                    // 日付は来たのに、まだ作り終わっていない
     return id === nextId() ? `あと${days}日` : `${dateText(id)} 解放`;
   }
-  // 次に解放される遊び（なければ null）
+  // ロック中の遊びを開こうとしたときの案内（遊ぶ画面で使う）
+  function lockMessage(id){
+    if (phase() === "early") return "先行プレイ中は、ルーレットだけ遊べます（ほかの遊びは全面公開のあと、順次解放）";
+    const days = daysUntil(id);
+    return days === 0 ? "この遊びは準備中です" : `次の遊びは ${dateText(id)} に解放！`;
+  }
+  // 次に解放される遊び（なければ null。先行プレイ中は出さない）
   function nextId(){
+    if (phase() !== "full") return null;
     const g = GAME_LIST.find(x => !isOpen(x.id) && daysUntil(x.id) > 0);
     return g ? g.id : null;
   }
   // 遊びを開くURL
   const href = id => "roulette2.html?m=" + id;
 
-  // 解放されたばかりの遊び（解放日とその次の日）。なければ null
+  // 解放されたばかりの遊び（解放日とその次の日）。なければ null（全面公開のときだけ）
   function newest(){
+    if (phase() !== "full") return null;
     const g = GAME_LIST.slice().reverse().find(x => {
       const since = x.open ? (today() - dateOf(x.open)) / DAY : -1;   // 解放日から何日たったか
       return isOpen(x.id) && since >= 0 && since < 2;
@@ -123,14 +169,55 @@ const Release = (function () {
     return g ? g.id : null;
   }
 
+  // ── 段階の札（左下）と、段階が変わったときの切り替え ──
+  // テスト：「🛠 テスト中」（押すとテスト用の部屋 test.html へ） ／ 先行プレイ：「先行プレイ」 ／ 全面公開：なし
+  let shownPhase = null;
+  const listeners = [];
+  function putBadge(){
+    const old = document.querySelector(".dev-badge");
+    if (old) old.remove();
+    const p = phase();
+    shownPhase = p;
+    if (p === "full") return;
+    const a = document.createElement(p === "test" ? "a" : "span");
+    a.className = "dev-badge" + (p === "early" ? " early" : "");
+    if (p === "test") a.href = "test.html";
+    a.textContent = p === "test" ? "🛠 テスト中" + (fakeToday ? "（" + fakeToday.slice(5).replace("-", "/") + "）" : "") : "先行プレイ";
+    document.body.appendChild(a);
+  }
+  // 小さな お知らせ（上のほうに数秒出る）
+  function notice(text){
+    const el = document.createElement("div");
+    el.className = "phase-notice";
+    el.setAttribute("role", "status");
+    el.textContent = text;
+    el.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;max-width:min(90vw,380px);padding:8px 16px;" +
+      "background:#fff8ea;color:#3a2a20;border:3px solid #3a2a20;border-radius:12px;font-size:15px;text-align:center;line-height:1.4";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+  // 段階が変わっていないか調べる（ページを開いたとき・遊ぶ操作の直前に呼ぶ）。変わっていたら true
+  //   先行プレイ → 全面公開：札を消し、「先行プレイは終了しました。全面公開中です」と出して、各ページの切り替え（onChange）を呼ぶ
+  function refresh(){
+    if (!document.body || shownPhase === phase()) return false;
+    const before = shownPhase;
+    putBadge();
+    if (before === "early" && shownPhase === "full") notice("先行プレイは終了しました。全面公開中です");
+    listeners.forEach(fn => { try { fn(shownPhase, before); } catch (e) {} });
+    return before !== null;
+  }
+  const onChange = fn => listeners.push(fn);
+  if (document.body) putBadge(); else document.addEventListener("DOMContentLoaded", putBadge);
+  // 画面に戻ってきたときにも調べる（開いたまま 12/10 0:00 をまたいだ人のため）
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
   // ============================================================
   // 来場スタンプ
   // ============================================================
-  const key = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;   // 日付 → "2026-12-10"
   // スタンプを押す日の一覧（STAMP_FROM〜STAMP_TO）
   function stampDays(){
     const days = [];
-    for (let d = dateOf(STAMP_FROM); d <= dateOf(STAMP_TO); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) days.push(key(d));
+    for (let d = dateOf(STAMP_FROM); d <= dateOf(STAMP_TO); d = new Date(d.getTime() + DAY)) days.push(key(d));
     return days;
   }
   function readStamps(){
@@ -148,18 +235,7 @@ const Release = (function () {
   }
   stampToday();
 
-  // テストモードのときは、左下に「テスト中」の札を出す（押すとテスト用の部屋 test.html へ）
-  if (dev) {
-    const putBadge = () => {
-      const a = document.createElement("a");
-      a.className = "dev-badge";
-      a.href = "test.html";
-      a.textContent = "🛠 テスト中" + (fakeToday ? "（" + fakeToday.slice(5).replace("-", "/") + "）" : "");
-      document.body.appendChild(a);
-    };
-    if (document.body) putBadge(); else document.addEventListener("DOMContentLoaded", putBadge);
-  }
-
-  return { isOpen, daysUntil, dateText, lockText, nextId, newest, href, find, preview, dev, saveKey, fakeToday,
+  return { isOpen, daysUntil, dateText, lockText, lockMessage, nextId, newest, href, find, preview, dev, saveKey, fakeToday,
+           phase, refresh, onChange, notice, setTestMode, local, launchAt,
            today, todayKey: () => key(today()), stampDays, readStamps };
 })();
