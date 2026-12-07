@@ -77,6 +77,11 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 .box h2{margin:0 0 4px;font-size:18px;font-weight:400;color:var(--c-red)}
 .box h2 small{font-size:13px;color:var(--c-outline)}
 .box p{margin:4px 0;font-size:14px;line-height:1.6}
+/* サイトの説明（index.html の .about）。お年玉帳とシェアの下に、小さめの文字で */
+.about{margin:4px 0 calc(72px + env(safe-area-inset-bottom));text-align:left}   /* 下は、左下の「先行プレイ」の札にかからない分あける */
+.about h2{margin-top:8px;font-size:16px}
+.about h2:first-child{margin-top:0}
+.about ol{margin:4px 0;padding-left:1.5em;font-size:14px;line-height:1.6}
 
 /* 挑戦の記録 */
 .tries b{font-size:34px;color:var(--c-red);line-height:1.1}
