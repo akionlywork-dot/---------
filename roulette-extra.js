@@ -13,7 +13,7 @@ const SECRET_TAP = { count: 3, within: 1500 };   // タイトルを 1.5秒以内
 const SAVE_IMAGE = { width: 1080, height: 1350 }; // 保存する画像の大きさ（ピクセル。SNS で見やすい 4:5 の縦長）
 
 // シェア（X）で使う文字。公開URL（SITE_URL）・キャッチコピー・ハッシュタグは schedule.js にある
-const PLAY_VERB = {wheel:"回して", slot:"回して", card:"めくって", gara:"回して", kuji:"ひいて", dice:"ふって"};   // 「〇回◯◯、」の動詞（前のシェアの文で使っていた。今は使っていない）
+const PLAY_VERB = {wheel:"回して", slot:"回して", card:"めくって", gara:"回して", kuji:"ひいて", dice:"ふって", kagami:"割って"};   // 「〇回◯◯、」の動詞（前のシェアの文で使っていた。今は使っていない）
 const CUTIN_TIME = 3300;                         // 確定演出（斜めの帯）を出しておく時間（ミリ秒）
 const FESTIVAL = {                               // お祭り（確定モードのあいだ）
   lanterns: 9,                                   // 提灯の数
@@ -155,10 +155,12 @@ function renderPay(){
   }
   else if (mode === "kuji") html = head("運勢と金額", "運勢") + table.map((x, k) => `<tr><td>${x.f}</td><td>${x.t === "もう一回" ? "ひき直し" : x.t}</td>${odds(k)}</tr>`).join("") + foot("ひいた運勢の金額がもらえる");
   else if (mode === "gara") html = head("玉の色と金額", "玉") + table.map((x, k) => `<tr><td><span class="dot" style="background:${ballColor(x.t)}"></span></td><td>${x.t}</td>${odds(k)}</tr>`).join("") + foot("出てきた玉の金額がもらえる");
-  else {   // ルーレットとカードは、同じ金額をまとめて出す
+  else {   // ルーレット・カード・鏡開きは、同じ金額をまとめて出す
     let rows = oddsByAmount(table, luckMode).map(x => `<tr><td>${x.t}</td><td class="odds">${x.text}</td></tr>`).join("");
     if (mode === "wheel") rows += `<tr><td>？？？<br><small>ひみつの確定演出</small></td><td class="odds">1/${GRANDMA.oneIn}</td></tr>`;   // おばあちゃん（roulette-grandma.js）
-    html = head("あたり表", "金額") + rows + foot(mode === "card" ? "3枚から1枚えらぶ。めくった金額がもらえる。「もう一回」はえらび直し" : "針が止まったマスの金額。「もう一回」は自動でもう一度回る");
+    html = head("あたり表", "金額") + rows + foot(mode === "card" ? "3枚から1枚えらぶ。めくった金額がもらえる。「もう一回」はえらび直し"
+      : mode === "kagami" ? "割れた5つのかけらから1つえらぶ。めくった金額がもらえる。「もう一回」はえらび直し"
+      : "針が止まったマスの金額。「もう一回」は自動でもう一度回る");
   }
   $("pay").innerHTML = html;
 }

@@ -1,5 +1,5 @@
-// ===== roulette-games.js：6つの遊び =====
-// ① ルーレット ② スロット ③ カード ④ ガラポン ⑤ おみくじ ⑥ チンチロ。
+// ===== roulette-games.js：7つの遊び =====
+// ① ルーレット ② スロット ③ カード ④ ガラポン ⑤ おみくじ ⑥ チンチロ ⑦ 鏡開き。
 // 遊びごとに「関数1つ＋ボタンの設定」でできています。新しい遊びはここに足します。
 // どの遊びも、だいたい次の流れです：
 //   startRound()（はじめ）→ drawPrize()（抽選）→ 演出 → finishRound()（結果。もう一回なら引き直し）
@@ -43,13 +43,17 @@ const TIMING = {
   diceTip: 900,              // 惜しい「かたむき」「はね」：3つ目が1の目でぐらぐらする時間
   diceName: 350,             // 止まってから役の名前が出るまで
   diceResult: 800,           // 役の名前が出てから結果が出るまで
+  kagamiSwing: 520,          // 木づちをふり下ろして、お餅に当たるまで
+  kagamiSplit: 650,          // 割れて、かけらが散らばり終わるまで
+  kagamiFlip: 900,           // かけらをめくってから結果が出るまで
+  kagamiShowOthers: 1100,    // ほかのかけらをめくるまで
 };
 
 // ボタンに押したときの動きをつける。そのページにボタンがなければ何もしない
 const onClick = (id, fn) => { if ($(id)) $(id).onclick = fn; };
 
 // 「惜しい！」の演出が出る割合（0.6 = 60%）。当たる確率は変わらず、見せ方だけが変わる
-const NEAR_RATE = { wheel: .6, slot: .45, card: .45, gara: .4, kuji: .45, dice: .5 };
+const NEAR_RATE = { wheel: .6, slot: .45, card: .45, gara: .4, kuji: .45, dice: .5, kagami: .45 };
 // 惜しいときの演出の種類（遊びごとに、この中から毎回ランダムに1つ。名前を消せば、その演出は出なくなる）
 const NEAR_TEASES = {
   wheel: ["edge", "fake", "wobble"],   // edge=隣の大当たりギリギリ / fake=大当たりに止まった…と思ったらずれる / wobble=境目でぐらぐら
@@ -58,6 +62,7 @@ const NEAR_TEASES = {
   gara:  ["peek", "rollback", "extra"],// peek=金の玉が出かけて戻る / rollback=金の玉が出たのに転がって戻る / extra=もうひと回ししてから
   kuji:  ["fake", "stick"],            // fake=超大吉の紙がはがれて下から本当の紙 / stick=金の棒が出たのにひっこむ
   dice:  ["slow", "tip", "hop"],       // slow=3つ目をじらす / tip=1の目でぐらぐらして倒れる / hop=1の目で止まったのに、はねる
+  kagami:["next"],                     // next=えらんだかけらの となりのかけらに大当たりが入っていて「ここでした♪」とはしゃぐ
 };
 // 動きを減らす設定の人には、ため・ゆれ・ぐらぐらを控えめにする
 const REDUCED_MOTION = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -750,3 +755,105 @@ function dice(){
   }, stopAt[2] + extra + TIMING.diceName);
 }
 onClick("dicego", dice);
+
+// ============================================================
+// ⑦ 鏡開き（賞金表 GAMES.kagami。12/16 解放）
+// 「たたく」→ 木づちで鏡餅が5つのかけらに割れる → かけらを1つえらんでめくると金額 → ほかのかけらもめくって見せる
+// 金額は「たたく」を押したときに決まっている（どのかけらをえらんでも同じ）。ほかのかけらの金額は見せるためだけ
+// 「もう一回」は、かけらを裏に戻して えらび直し。大当たり（いちばん大きい金額）のときは、上のみかんが金色になる
+// 見た目は roulette.css の「⑦ 鏡開き」、絵は roulette2.html の #p-kagami
+// ============================================================
+const kagamiBox = $("kagami");
+const kagamiPieces = [...document.querySelectorAll(".kg-piece")];
+// 今の様子："whole"=割る前 / "choosing"=かけらをえらぶ / "busy"=めくっている / "done"=めくり終わった
+let kagamiState = "whole";
+let kagamiRound = null;   // 今回の抽選 { prize, big, near, tease }
+
+// 割る前の鏡餅にもどす
+function resetKagami(){
+  if (!kagamiBox) return;
+  kagamiBox.classList.remove("hit", "broken", "gold");
+  kagamiPieces.forEach(p => { p.classList.remove("flip", "brag", "picked"); setKagamiFront(p, ""); });
+  kagamiState = "whole";
+  kagamiRound = null;
+  showKagamiHint(false);
+}
+
+// 操作バー：かけらをえらぶ間は「たたく」をかくして、ヒントを出す
+function showKagamiHint(on){
+  if ($("kagamigo")) $("kagamigo").hidden = on;
+  if ($("kghint")) $("kghint").hidden = !on;
+}
+
+// かけらの表に金額を書く（大当たりなら金色）
+function setKagamiFront(piece, text){
+  const front = piece.querySelector(".kg-front");
+  front.textContent = text;
+  front.classList.toggle("gold", !!text && text === topPrize(GAMES.kagami.table).t);
+  front.classList.toggle("long", (text || "").length >= 5);   // 5文字以上（「10000円」「7777円」など）は小さく
+}
+
+// 抽選する（「たたく」のときと、「もう一回」でえらび直すとき）
+function drawKagami(){
+  const table = GAMES.kagami.table, prize = table[drawPrize(table)], big = topPrize(table);
+  const near = !isKakutei() && prize !== big && prize.t !== "もう一回" && yenOf(prize) < BIG_PRIZE_YEN && Math.random() < NEAR_RATE.kagami;
+  kagamiRound = { prize, big, near, tease: near ? pickTease("kagami") : "" };
+}
+
+// たたく：木づちをふり下ろす → 割れて、かけらが散らばる → えらんでもらう
+function kagami(){
+  if (!kagamiBox || kagamiState === "choosing" || kagamiState === "busy") return;
+  if (!startRound()) return;   // 遊ぶ直前の確認と、ボタンを止める（roulette-core.js）
+  resetKagami();
+  kagamiState = "busy";
+  drawKagami();
+  void kagamiBox.offsetWidth;          // 木づちの動きを最初からやり直させるおまじない
+  kagamiBox.classList.add("hit");
+  setTimeout(() => {
+    SE.play("don");
+    SE.play("mochi", {when: .05});
+    kagamiBox.classList.add("broken");
+    setTimeout(() => SE.play("cardOthers"), 120);
+  }, TIMING.kagamiSwing);
+  setTimeout(() => {
+    kagamiState = "choosing";
+    showKagamiHint(true);
+  }, TIMING.kagamiSwing + TIMING.kagamiSplit);
+}
+onClick("kagamigo", kagami);
+
+// かけらをえらぶ
+kagamiPieces.forEach((piece, k) => piece.onclick = () => {
+  if (kagamiState !== "choosing") return;
+  kagamiState = "busy";
+  showKagamiHint(false);
+  const { prize, big, near, tease } = kagamiRound, table = GAMES.kagami.table;
+  // ほかのかけらの金額：惜しいときは、となりのかけらに大当たり。それ以外は、大当たりと「もう一回」以外から
+  const others = kagamiPieces.map((p, x) => x).filter(x => x !== k);
+  const nextTo = k === kagamiPieces.length - 1 ? k - 1 : k + 1;
+  const filler = () => pickOne(table.filter(p => p !== big && p.t !== "もう一回")).t;
+  const shown = {};
+  others.forEach(x => { shown[x] = tease === "next" && x === nextTo ? big.t : filler(); });
+
+  // えらんだかけらをめくる
+  piece.classList.add("picked", "flip");
+  setKagamiFront(piece, prize.t);
+  SE.play("cardFlip");
+  if (prize === big) kagamiBox.classList.add("gold");   // 大当たり：上のみかんが金色に
+  setTimeout(() => {
+    const nearText = "となりのかけらに" + big.t + "が入っていた！";
+    const again = () => {   // 「もう一回」：かけらを裏に戻して、えらび直し
+      piece.classList.remove("flip", "picked");
+      setTimeout(() => { setKagamiFront(piece, ""); drawKagami(); kagamiState = "choosing"; showKagamiHint(true); }, 500);
+    };
+    if (award(prize, near, nearText, again)) return;
+    // 少し待ってから、ほかのかけらもめくって見せる
+    setTimeout(() => {
+      others.forEach(x => { setKagamiFront(kagamiPieces[x], shown[x]); kagamiPieces[x].classList.add("flip"); });
+      SE.play("cardOthers");
+      if (tease === "next") kagamiPieces[nextTo].classList.add("brag");   // となりの大当たりが「ここでした♪」とはしゃぐ
+      kagamiState = "done";
+      setBusy(false);
+    }, TIMING.kagamiShowOthers);
+  }, TIMING.kagamiFlip);
+});

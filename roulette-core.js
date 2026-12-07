@@ -9,8 +9,8 @@
 
 
 // 遊びの名前（画面やお年玉帳に出す日本語）。並び順は上のメニューの順番と同じ
-const GAME_NAMES = {wheel:"ルーレット", slot:"スロット", card:"カード", gara:"ガラポン", kuji:"おみくじ", dice:"チンチロ"};
-const GAME_IDS = Object.keys(GAME_NAMES);   // ["wheel","slot","card","gara","kuji","dice"]
+const GAME_NAMES = {wheel:"ルーレット", slot:"スロット", card:"カード", gara:"ガラポン", kuji:"おみくじ", dice:"チンチロ", kagami:"鏡開き"};
+const GAME_IDS = Object.keys(GAME_NAMES);   // ["wheel","slot","card","gara","kuji","dice","kagami"]
 
 // 見た目のテーマ。title=タイトル, sym=スロットの絵柄（先頭がいちばん上の絵柄）, conf=紙吹雪の色
 // casino は今は使っていないが、あとで使うので残してある（?th=casino で出る）
@@ -116,6 +116,7 @@ function setMode(name){
   GAME_IDS.forEach(id => { if ($("p-" + id)) $("p-" + id).hidden = id !== name; });   // 選んだ遊びの画面だけ出す（ないページでは何もしない）
   $("res").textContent = "";
   if (name === "card") resetCards();
+  if (name === "kagami") resetKagami();
   // 上のメニュー（3列×2段）の、色のついた枠を動かす（メニューがあるページだけ）
   const index = GAME_IDS.indexOf(name);
   if ($("seg")) {
