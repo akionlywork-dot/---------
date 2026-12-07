@@ -17,7 +17,7 @@ const LIST_COUNT = 12;           // お年玉帳の一覧に出す記録の数�
 const $ = id => document.getElementById(id);           // id で画面の部品を取り出す
 const pad2 = n => String(n).padStart(2, "0");          // 5 → "05"
 const monthDay = date => `${date.getMonth() + 1}/${date.getDate()}`;   // "1/2" の形の日付
-const topOdds = bigPrizeOdds(items)[0];                // いちばん大きい賞金と確率 {t:"10000円", text:"1/10000"}（Xでシェアの文で使う）
+const topOdds = bigPrizeOdds(items)[0];                // いちばん大きい賞金と確率 {t:"10000円", text:"1/10000"}（今は使っていない。戻すとき用）
 // ※ ホームのキャッチコピーと確率の表示（.catch と #topOdds）は外した
 
 
@@ -63,17 +63,15 @@ $("help").onclick = e => { if (e.target === $("help") || e.target.classList.cont
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeHelp(); $("ov").classList.remove("on"); } });
 
 // ============================================================
-// Xでシェア（遊んだ回数と、いちばん大きい賞金が出た回数を入れる）
+// Xでシェア（お年玉帳の「何年分・合計いくら」を入れる。お年玉は年に1回なので、1回＝1年と数える。確定モードは入れない）
 // ============================================================
 function updateShare(){
-  let plays = 0, topHits = 0;
-  Object.values(readStats()).forEach(x => { plays += x.plays; topHits += x.hits[topOdds.t] || 0; });
-  const text = plays
-    ? `${SITE_NAME}で${plays}回挑戦して、${topOdds.t}は${topHits}回でした（${topOdds.t}は${topOdds.text}）
-${CATCH_COPY}
-#${HASHTAG}`
-    : `${SITE_NAME}　${CATCH_COPY}（${topOdds.t}は${topOdds.text}）
-#${HASHTAG}`;
+  const normal = readBook().filter(x => !x.s);
+  const sum = normal.reduce((a, x) => a + yenOf(x), 0);
+  const early = Release.phase() === "early" ? "\n先行プレイ中" : "";
+  const text = normal.length
+    ? `${SITE_NAME}で ${normal.length}年分のお年玉をもらって、合計 ${sum}円になりました${early}\n#${HASHTAG}`
+    : `${SHARE_TITLE}\n${SITE_NAME}で運だめし！${early}\n#${HASHTAG}`;
   $("share").href = shareLink(text);
 }
 updateShare();

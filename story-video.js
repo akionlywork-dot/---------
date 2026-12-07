@@ -24,7 +24,7 @@ const STORY = {
   width: 1080, height: 1920,   // 動画の大きさ（ピクセル）
   fps: 30,                     // 1秒のコマ数
   safeTop: 250, safeBottom: 250,   // 上下の、文字を置かない帯
-  title: "今年のお年玉は いくら？",   // 動画のタイトル（上の紅白幕からつるした看板に書く）
+  title: SHARE_TITLE,          // 動画のタイトル（上の紅白幕からつるした看板に書く。schedule.js の SHARE_TITLE）
   hold: .5,                    // 止まってから結果の札が出るまで（秒）
   resultSec: 3,                // 結果の札を見せる長さ（秒）
   bitrate: 2500000,            // 画質（ビット/秒）。15秒で 約5MB（50MB よりずっと小さい）

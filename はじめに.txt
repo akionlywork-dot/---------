@@ -105,7 +105,12 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   公開URL・キャッチコピー … schedule.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG
                               ★公開URLは index.html の og:url・og:image（2か所）にも書く（合計3か所）
   Xのカード表示 …………… index.html の <head> の og:〜 / twitter:card、画像は ogp.png
-  シェアの文 ……………… 遊ぶ画面は roulette-extra.js の shareText と PLAY_VERB、ホームは home.js の updateShare
+  シェアの文 ……………… 遊ぶ画面は roulette-extra.js の shareText、ホームは home.js の updateShare
+                              遊ぶ画面：「今年のお年玉は 100円でした（ルーレット・3年目）」＋ひとこと
+                              ホーム　：「お年玉ひろばで 2年分のお年玉をもらって、合計 3100円になりました」
+                              （まだ遊んでいないとき：「今年のお年玉は いくら？／お年玉ひろばで運だめし！」）
+                              先行プレイ中は「先行プレイ中」、確定モードは「ネタモード」とそえる。うしろに #お年玉ひろば と公開URL
+  タイトルの言葉 ………… schedule.js の SHARE_TITLE（「今年のお年玉は いくら？」。シェアの文・保存画像・ストーリー動画で使う）
   来場スタンプ …………… schedule.js の STAMP_FROM / STAMP_TO（期間）と STAMP_TITLES（称号）
                               ※ 今はホームに出していない（スタンプを押すしくみは動いている）
   今日の運勢の文章 ……… fortune.js（出やすさは levels の w。今はホームに出していない）

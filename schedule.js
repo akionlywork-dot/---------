@@ -34,7 +34,8 @@ const EARLY_GAMES = ["wheel"];                   // 先行プレイで遊べる�
 //   ※ index.html の og:url・og:image（2か所）にも同じURLを書くこと
 const SITE_URL = "https://akionlywork-dot.github.io/---------/";
 const SITE_NAME = "お年玉ひろば";
-const CATCH_COPY = "君の手でお年玉をつかみ取れ";
+const CATCH_COPY = "君の手でお年玉をつかみ取れ";   // 前のキャッチコピー（今はどこにも出していない。戻すとき用）
+const SHARE_TITLE = "今年のお年玉は いくら？";      // Xでシェアの文・保存画像・ストーリー動画のタイトル
 const HASHTAG = "お年玉ひろば";
 const siteUrl = () => SITE_URL || new URL("./", location.href).href;   // シェアにつけるURL
 // X（旧Twitter）の投稿画面へのリンクを作る

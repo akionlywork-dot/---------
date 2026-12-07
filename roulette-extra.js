@@ -13,7 +13,7 @@ const SECRET_TAP = { count: 3, within: 1500 };   // タイトルを 1.5秒以内
 const SAVE_IMAGE = { width: 1080, height: 1350 }; // 保存する画像の大きさ（ピクセル。SNS で見やすい 4:5 の縦長）
 
 // シェア（X）で使う文字。公開URL（SITE_URL）・キャッチコピー・ハッシュタグは schedule.js にある
-const PLAY_VERB = {wheel:"回して", slot:"回して", card:"めくって", gara:"回して", kuji:"ひいて", dice:"ふって"};   // 「〇回◯◯、」の動詞
+const PLAY_VERB = {wheel:"回して", slot:"回して", card:"めくって", gara:"回して", kuji:"ひいて", dice:"ふって"};   // 「〇回◯◯、」の動詞（前のシェアの文で使っていた。今は使っていない）
 const CUTIN_TIME = 3300;                         // 確定演出（斜めの帯）を出しておく時間（ミリ秒）
 const FESTIVAL = {                               // お祭り（確定モードのあいだ）
   lanterns: 9,                                   // 提灯の数
@@ -66,7 +66,7 @@ function saveResultImage(){
   const odds = topOdds(lastResult.game), today = todayTotals();
 
   text("お年玉ひろば", 40, INK, 150);
-  text(CATCH_COPY, 56, RED, 240);
+  text(SHARE_TITLE, 56, RED, 240);
   // 今日の結果（金色の帯の上に大きく）
   text(`今日の結果　${new Date().toLocaleDateString("ja-JP")}`, 40, INK, 360);
   g.fillStyle = "#fff8ea"; g.strokeStyle = GOLD; g.lineWidth = 8;
@@ -97,15 +97,18 @@ function saveResultImage(){
 $("save").onclick = saveResultImage;
 
 // ============================================================
-// X（旧Twitter）でシェア：「〇回回して、10000円は0回でした」の文を作り、投稿画面へのリンクにする
+// X（旧Twitter）でシェア：「今年のお年玉は 100円でした（ルーレット・3年目）」の文を作り、投稿画面へのリンクにする
+//   お年玉は年に1回なので、1回＝1年と数える。確定モードは「ネタモード」、先行プレイ中は「先行プレイ中」とそえる
+//   URL は shareLink（schedule.js）がうしろにつける
 // ============================================================
 
 function shareText(){
-  const odds = topOdds();
-  const head = odds.plays
-    ? `${GAME_NAMES[mode]}を${odds.plays}回${PLAY_VERB[mode]}、${odds.t}は${odds.hits}回でした`
-    : `${GAME_NAMES[mode]}に挑戦！`;
-  return `${head}（${odds.t}は${odds.text}）\n${CATCH_COPY}\n#${HASHTAG}`;
+  const r = lastResult && lastResult.game === mode ? lastResult : null;
+  const early = Release.phase() === "early" ? "\n先行プレイ中" : "";
+  if (!r) return `${SHARE_TITLE}\n${SITE_NAME}の${GAME_NAMES[mode]}で運だめし！${early}\n#${HASHTAG}`;
+  const when = r.kakutei ? "ネタモード" : `${r.tryNo}年目`;
+  const word = r.word ? `\n${r.word}` : "";
+  return `今年のお年玉は ${r.label || r.t}でした（${r.gameName}・${when}）${word}${early}\n#${HASHTAG}`;
 }
 
 // シェアのリンクを書きかえる（shareLink は schedule.js）
