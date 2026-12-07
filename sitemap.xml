@@ -5,11 +5,11 @@
      公開URLを変えるときは、はじめに.txt の「公開URLを変えるとき」を見る -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://akionlywork-dot.github.io/---------/</loc>
+    <loc>https://akionlywork-dot.github.io/otoshidama-hiroba/</loc>
     <lastmod>2026-12-07</lastmod>
   </url>
   <url>
-    <loc>https://akionlywork-dot.github.io/---------/roulette2.html</loc>
+    <loc>https://akionlywork-dot.github.io/otoshidama-hiroba/roulette2.html</loc>
     <lastmod>2026-12-07</lastmod>
   </url>
 </urlset>
