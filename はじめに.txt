@@ -21,7 +21,11 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
 
 【遊ぶ画面】
   roulette2.html     遊ぶ画面。上のメニューで6つの遊びを切り替える
-  roulette.css       遊ぶ画面の見た目（上から：変数 → 全体 → メニュー → 6つの遊び → 結果 → お正月 → 確定モード → 背景の絵）
+  roulette.css       遊ぶ画面の見た目（上から：変数 → 全体 → メニュー → 6つの遊び → 回数・あたり表 → お正月 → 確定モード → 背景の絵）
+  game-ui.css        6つの遊びの共通部品の見た目（roulette.css のあとに読む）
+                       ① 下に固定する操作バー（回す・ふる・止める・もう一度）
+                       ② 結果の札（#res。帯の色で 当たり/大当たり/もう一回/外れ/惜しい を見分ける）
+                       ③ 舞台の枠と紅白幕（.pane）
   roulette-core.js   土台：決まった数字・状態・盤の絵・紙吹雪・抽選・結果の表示・記録の保存
   roulette-games.js  6つの遊び（ルーレット・スロット・カード・ガラポン・おみくじ・チンチロ）
   roulette-grandma.js  おばあちゃんの所持品ルーレット（ルーレットのひみつの確定演出。下の「おばあちゃん」を見る）
@@ -55,17 +59,27 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   大当たりの線 ……………… prizes.js の BIG_PRIZE_YEN（3000円以上。確率の表示・惜しい演出・シェアで使う）
   待ち時間（演出の長さ） …… roulette-games.js の TIMING（ミリ秒。1000 = 1秒）
   「惜しい！」の出る割合 …… roulette-games.js の NEAR_RATE（0.6 = 60%。当たる確率は変わらない）
+  「惜しい！」の演出の種類 … roulette-games.js の NEAR_TEASES（遊びごとの一覧。毎回この中から1つ選ぶ。下の「惜しい演出」を見る）
+  「惜しい！」のひとこと …… roulette-core.js の NEAR_TAUNTS（結果の札の2行目に、毎回1つ選んで出す）
+  操作バー（下のボタン） …… ボタンは roulette2.html の #actbar、見た目は game-ui.css の①
+                              data-busy=動いている間の文字（「回転中…」など。roulette-core.js の setBusy が切り替える）
+  結果の札 ………………………… 見た目は game-ui.css の②、出し方は roulette-core.js の showMessage(文, 種類, 下の行)
+                              種類：info=途中 / win=当たり / big=大当たり / again=もう一回 / lose=外れ / near=惜しい
   お祝いの大きさ …………… roulette-core.js の CELEBRATE（紙吹雪・花火・降る文字の数）
   ルーレット盤の大きさ …… roulette-core.js の WHEEL
   ルーレット盤の絵 ………… roulette-core.js の paintDisc（立体の色・金の輪・金の鋲。おばあちゃんの盤も同じ部品で描く）
-  ルーレットの回り方 ……… roulette-games.js の WHEEL_SPIN（windup=回す前にひく角度、settle=止まったあとのゆれ）と spinWheelTo
+  ルーレットの回り方 ……… roulette-games.js の WHEEL_SPIN と spinWheelTo（ファイルの上のほうに数字がまとめてある）
+                              turns=回る周の数 / windup・windupTime=回す前に少しひく角度と時間 / accel=加速の割合
+                              settle・settleTime=止まったあとの盤のゆれ / nearEdge・nearCreep=惜しいときの端ギリギリとじわじわ
+                              ptrPush・ptrStiff・ptrDamp=針が鋲に押される強さ・戻るばね・ゆれのおさまり方
+                              ※ 最後の角度は、どの動き方でも必ず目標（決まったマス）にぴったり合わせている
   おばあちゃんの資産 …… prizes.js の GRANDMA（oneIn=出る割合、table=資産の名前・金額・出やすさ w）
                               演出の長さは roulette-grandma.js の GRANDMA_TIME
   ちょいあまの強さ ……… prizes.js の SWEET（oneInBoost=10 で 1000〜5000円の確率が10倍）
   合言葉 ……………………… roulette-extra.js の PASSWORDS
   お祭りの花火などの間かく … roulette-extra.js の FESTIVAL
   色 ………………………… 共通の色は bg.css の :root、テーマの色は roulette.css の body[data-theme=…]
-  角丸・影 …………………… roulette.css / home.css の :root（--radius-*、--shadow-*）
+  角丸・影 …………………… roulette.css / home.css の :root（--radius-*、--shadow-*）。遊ぶ画面は平らな2D（影・光沢はなるべく使わない）
   遊びの公開日・順番 …… schedule.js の GAME_LIST の open（"2026-12-12" の形）。並び順がメニューの順番
                               12/10〜12/30 は2日ごとに1つ、最後に 1/1（元日）の特別回「初夢」
   新しい遊びを公開する …… 作り終わったら schedule.js の GAME_LIST の ready を true にする（false の間は「準備中」）
@@ -81,7 +95,7 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   保存画像の中身 ………… roulette-extra.js の saveResultImage（大きさは SAVE_IMAGE）
   確率の表示 ……………… 自動（あたり表・入り口の挑戦表は、賞金表から chances() で計算）
   ボタンの最低の高さ ………bg.css の --tap-min（44px。指で押しやすい大きさ）
-  舞台の幅 …………………… roulette.css の body[data-theme=wa] .pane の width（どの遊びも同じ幅）
+  舞台の幅・高さ ……………… game-ui.css の③ body[data-theme=wa] .pane（どの遊びも同じ。結果の札が1画面に入る高さ）
   背景の飾りの位置 ………… bg.js の SVG（凧・風鈴は translate(…) の数字で動かせる）
 
 
@@ -92,6 +106,23 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   3. 演出            … 決まった結果に合わせて、回したり、ふったりして見せる（roulette-games.js）
   4. finishRound()  … 結果を出してお年玉帳に記録。「もう一回」なら少し待って引き直す（roulette-core.js）
   ※ カードだけは、「もう一回」のとき自動で引き直さずに選び直してもらうので、award() を直接使っている
+
+
+■ 惜しい演出（ちょっとうざい、見せ方だけの演出。結果も確率も変わらない）
+----------------------------------
+  結果が「大当たりでない」と決まったあと、NEAR_RATE の割合で「惜しい！」にする。
+  演出は NEAR_TEASES から毎回1つ選ぶ（動きをへらす設定の端末では、いちばん左の、おとなしいものだけ）。
+  見た目のアニメーションは roulette.css の各遊びのところ（.reel.slip / .card.brag / .ball.back / .slip.turn / .stick.gold / .d.tip / .d.hop）
+    ルーレット  edge=大当たりの隣ギリギリでじわじわ止まる / fake=大当たりに止まった！…のに、ずるっとずれる
+                wobble=境目の上で3回ぐらぐら、大当たりにはみ出しては戻る
+    スロット    slip=そろって止まった！…のに1コマすべる / flicker=最後のリールがそろう絵とちらちら入れかわる
+                late=最後のリールがなかなか止まらない
+    カード      peek=めくったら大当たりが見えて、すりかわる / brag=となりの大当たりが「ここでした♪」とはしゃぐ
+    ガラポン    peek=金の玉が出かけて戻る / rollback=金の玉が出てきたのに、転がって戻っていく
+                extra=金の玉が見えて「もうひと回し！」…でもだめ
+    おみくじ    fake=超大吉の紙が出た！…のに、くるっと裏返って別の紙 / stick=金の棒が出かけて、ひっこむ
+    チンチロ    slow=3つ目をじらす / tip=1の目でぐらぐら、倒れる / hop=1の目で止まったのに、ぴょんとはねる
+  結果の札の2行目には、NEAR_TAUNTS（roulette-core.js）からひとこと（「運は貯金中です」など）を出す。
 
 
 ■ おばあちゃんの所持品ルーレット（ルーレットのひみつの確定演出）
@@ -122,6 +153,8 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
       body のいちばん最初：sound.js → bg.js → schedule.js → prizes.js（効果音・背景・公開日・賞金表を先に用意する）
       遊ぶ画面の最後：    roulette-core.js → roulette-games.js → roulette-grandma.js → roulette-extra.js
       ホームの最後：      home.js（運勢を戻すときは fortune.js → home.js → home-extra.js）
+  ・CSS の読み込み順（遊ぶ画面）：roulette.css → bg.css → game-ui.css（共通部品をいちばん最後にして、上書きする）
+  ・@keyframes の名前は全部のCSSで1つずつ（同じ名前があると、あとのほうが使われて別の動きになる）
   ・ファイルのない効果音は、コンソールに「404 sounds/〇〇.mp3」と出るが、合成音で鳴っているだけでまちがいではない
   ・お年玉帳の保存形式：localStorage のキー "otoshidama"
       中身は [ {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}, … ]（新しい300件まで）
