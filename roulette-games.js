@@ -10,7 +10,8 @@
 // ============================================================
 // 待ち時間（ミリ秒。1000 = 1秒）
 // ============================================================
-const TIMING = {
+// ※ショップの「高速回転」「演出スキップ」（shop.js）を買うと、下の TIMING が短くなる（TIMING_BASE はそのまま。読むたびに倍率をかける）
+const TIMING_BASE = {
   wheelSpin: 6000,           // ルーレットが止まるまで
   wheelSpinNear: 9500,       // 惜しいときは、ゆっくりじらす
   wheelTeasePause: 900,      // 惜しい「ずれ」：大当たりに止まったように見せて、止まっている時間
@@ -48,6 +49,17 @@ const TIMING = {
   kagamiFlip: 900,           // かけらをめくってから結果が出るまで
   kagamiShowOthers: 1100,    // ほかのかけらをめくるまで
 };
+// 短くしない（音や絵柄が切りかわる間かく。短くすると、かえって見づらい）
+const TIMING_KEEP = ["slotTick", "garaRattle", "kujiRattle", "diceTick", "slotAutoStop"];
+// 「ため」と惜しい演出：高速でも短くしすぎない（消さない）。Shop.rate(mode, true) の倍率を使う
+const TIMING_TEASE = ["wheelTeasePause", "wheelTeaseSlide", "wheelWobble", "slotTeaseShow", "slotFlicker", "slotLate", "cardPeek",
+  "garaTease", "garaBack", "garaExtra", "kujiFake", "kujiStickBack", "diceTip"];
+const TIMING = new Proxy(TIMING_BASE, { get(base, key){
+  const v = base[key];
+  if (TIMING_KEEP.includes(key) || typeof Shop === "undefined") return v;
+  const r = Shop.rate(mode, TIMING_TEASE.includes(key));
+  return Array.isArray(v) ? v.map(x => x * r) : typeof v === "number" ? v * r : v;
+}});
 
 // ボタンに押したときの動きをつける。そのページにボタンがなければ何もしない
 const onClick = (id, fn) => { if ($(id)) $(id).onclick = fn; };
@@ -261,7 +273,7 @@ function spinWheelTo(i, count, opts = {}, done){
 
   // 動きを「区切り」に分けて、順番に動かす。at(p) は 0→1 の進み具合から角度を返す
   const parts = [];
-  if (back) parts.push({ ms: WHEEL_SPIN.windupTime, at: p => before - back * easeOut(p) });
+  if (back) parts.push({ ms: WHEEL_SPIN.windupTime * Shop.rate(mode, true), at: p => before - back * easeOut(p) });
   if (tease === "edge" || tease === "wobble") {
     // 隣の大賞ギリギリまで来て、一度ほぼ止まり、じわじわ進む
     const creep = WHEEL_SPIN.nearCreep, split = WHEEL_SPIN.nearSplit;
@@ -283,7 +295,7 @@ function spinWheelTo(i, count, opts = {}, done){
   }
   if (!REDUCED_MOTION) {
     // 止まったあと、盤が少しだけゆれて落ち着く
-    parts.push({ ms: WHEEL_SPIN.settleTime, at: p => final + WHEEL_SPIN.settle * Math.sin(p * Math.PI * 2) * (1 - p) });
+    parts.push({ ms: WHEEL_SPIN.settleTime * Shop.rate(mode), at: p => final + WHEEL_SPIN.settle * Math.sin(p * Math.PI * 2) * (1 - p) });
   }
 
   let k = 0, partStart = performance.now(), last = partStart, lastSlice = sliceAtPointer(wheelAngle, count);

@@ -30,7 +30,7 @@ const FESTIVAL = {                               // お祭り（確定モード�
 function todayTotals(){
   const start = new Date().setHours(0, 0, 0, 0);
   const today = readBook().filter(x => !x.s && x.d >= start);
-  return { count: today.length, yen: today.reduce((sum, x) => sum + yenOf(x), 0) };
+  return { count: countYears(today), yen: today.reduce((sum, x) => sum + yenOf(x), 0) };
 }
 
 // いちばん大きい賞金の「確率・出た回数・挑戦回数」（シェアの文と画像で使う。確率は ふつうのときの値）
@@ -71,7 +71,7 @@ function saveResultImage(){
   text(`今日の結果　${new Date().toLocaleDateString("ja-JP")}`, 40, INK, 360);
   g.fillStyle = "#fff8ea"; g.strokeStyle = GOLD; g.lineWidth = 8;
   g.beginPath(); g.roundRect(150, 400, W - 300, 260, 36); g.fill(); g.stroke();
-  text(lastResult.gameName, 40, INK, 465);
+  text(lastResult.count > 1 ? `${lastResult.gameName}・ぽち袋${lastResult.count}枚の合計` : lastResult.gameName, 40, INK, 465);   // 親戚がいて何枚も出たときは合計
   text(lastResult.t, 150, RED, 615, true);
   // 何年目のお年玉か（お年玉は年に1回なので、1回＝1年と数える。確定モードは数えないので、別の書き方）
   text(lastResult.kakutei ? "★確定モード（年数には数えない）" : `${lastResult.tryNo}年目のお年玉`, 60, INK, 780);
@@ -163,7 +163,24 @@ function renderPay(){
       : mode === "kagami" ? "割れた5つのかけらから1つえらぶ。めくった金額がもらえる。「もう一回」はえらび直し"
       : "針が止まったマスの金額。「もう一回」は自動でもう一度回る");
   }
-  $("pay").innerHTML = html;
+  $("pay").innerHTML = html + payMore(table);
+}
+
+// あたり表の下に足す：親戚のぽち袋の説明と、「あたり表の詳細」（ショップで買ったとき。shop.js）
+//   確率は ぽち袋1枚ごと。親戚がいると1回で何枚も引くので、そのぶん出やすくなる（大当たりの確率そのものは変わらない）
+function payMore(table){
+  const n = isKakutei() ? 1 : Shop.draws(mode);
+  const top = topPrize(table), pTop = oddsByAmount(table, luckMode).find(x => x.t === top.t);
+  let html = `<p class="pay-note">確率は <b>ぽち袋1枚ごと</b> です。`;
+  if (n > 1 && pTop && pTop.p > 0) html += `今は親戚がいて1回で${n}枚引くので、${top.t}が出る見込みは 1回で約${n}/${Math.round(1 / pTop.p)} です。`;
+  html += "</p>";
+  if (!Shop.has("detail")) return html;
+  // 詳細：金額ごとの確率（1/〇〇）と、自分がこの遊びで出した回数（お年玉帳から。確定モードは数えない）
+  const mine = readBook().filter(x => !x.s && x.m === mode);
+  const rows = oddsByAmount(table, luckMode).filter(x => x.t !== "もう一回").map(x =>
+    `<tr><td>${x.t}</td><td class="odds">${x.p > 0 ? "1/" + (1 / x.p).toFixed(1 / x.p >= 100 ? 0 : 1).replace(/\.0$/, "") : "出ない"}</td><td class="odds">${mine.filter(r => r.t === x.t).length}回</td></tr>`).join("");
+  return html + `<b>📜 くわしい確率と、あなたの記録</b><table><tr class="th"><td>金額</td><td class="odds">確率</td><td class="odds">出た回数</td></tr>${rows}</table>`
+    + `<small>この遊びで ${countYears(mine)}年分・ぽち袋${mine.length}枚（確定モードは入れない）</small>`;
 }
 
 // 合言葉のモード中なら、あたり表に一言そえる
@@ -255,7 +272,7 @@ $("pwx").onclick = () => { $("pw").hidden = true; };
 // 開き直しても続きから：お年玉帳の記録（確定モード以外）を数え直す
 function restoreStats(){
   const book = readBook().filter(x => !x.s);
-  playCount = book.length;
+  playCount = countYears(book);   // 1回の操作で1年（親戚のぽち袋が何枚あっても）
   totalYen = book.reduce((sum, x) => sum + yenOf(x), 0);
   if (playCount) updateStatus();
   else if (!isKakutei()) $("st").textContent = "";   // 記録がなくなったとき（先行プレイの記録のリセット）は空に戻す

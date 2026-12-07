@@ -22,7 +22,7 @@ const THEMES = {
 // ============================================================
 // 決まった数字（ここを変えると全体に反映される）
 // ============================================================
-const BOOK_MAX = 300;              // お年玉帳に残す記録の数（古いものから消える）
+const BOOK_MAX = 5000;             // お年玉帳に残す記録の数（古いものから消える）。親戚のぽち袋で1回に何枚も記録するので多め（1行は約60バイト）
 
 
 const WHEEL = {                    // ルーレット盤の絵（キャンバスの中の大きさ）
@@ -133,6 +133,7 @@ document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => setMode(b.d
 //   下の操作バーのボタンに data-busy があれば、動いている間はその文字（「回転中…」など）に変える
 function setBusy(on){
   busy = on;
+  if (on) Shop.clearPochi();   // 新しい回が始まったら、前の回のぽち袋（親戚の列）を閉じる（shop.js）
   document.querySelectorAll(".btn").forEach(b => {
     b.disabled = on;
     if (!b.dataset.busy) return;
@@ -408,11 +409,13 @@ function shake(el){
 }
 
 
-// お年玉帳に1行足す。形は {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}
-function saveToBook(prize){
+// お年玉帳に足す。形は {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}
+// list=1回分のぽち袋（親戚がいると何枚も）。1枚ごとに1行。同じ回の行は同じ時刻 d にする（何年分かを数えるとき、同じ1年にするため）
+function saveToBook(list){
   try {
     const book = JSON.parse(localStorage.getItem(BOOK_KEY) || "[]");
-    book.push({d:Date.now(), t:prize.t, m:mode, s:isKakutei() ? 1 : 0});
+    const d = Date.now();
+    list.forEach(prize => book.push({d, t:prize.t, m:mode, s:isKakutei() ? 1 : 0}));
     localStorage.setItem(BOOK_KEY, JSON.stringify(book.slice(-BOOK_MAX)));
   } catch (e) {}
 }
@@ -423,11 +426,11 @@ function statsOf(game = mode){
   return readStats()[game] || {plays:0, hits:{}};
 }
 
-// 1回分を保存する（確定モードは数えない）
-function saveStats(prize){
+// 1回分を保存する（確定モードは数えない）。list=1回分のぽち袋。回数（年）は1つだけ増やし、大当たりは1枚ずつ数える
+function saveStats(list){
   if (isKakutei()) return;
   const stats = readStats();
-  countPlay(stats, mode, prize.t);
+  list.forEach((prize, k) => countPlay(stats, mode, prize.t, k === 0));
   try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
 }
 
@@ -441,42 +444,60 @@ function updateStatus(){
 // 結果を出す。prize=賞金表の1行, near=惜しい演出をするか, nearText=惜しいときの一言, again=もう一回のときに呼ぶ関数
 // 「もう一回」なら true を返す（このときは記録しない）
 function award(prize, near, nearText, again){
-  const yen = yenOf(prize), pane = $("p-" + mode);
+  const pane = $("p-" + mode);
   if (prize.t === "もう一回") {
     showMessage("もう一回", "again", "自動でもう一度…");
     SE.play("chime", {n: 2});
-    setTimeout(again, AGAIN_DELAY);
+    setTimeout(again, AGAIN_DELAY * Shop.rate(mode, true));   // 高速・スキップを買うと短くなる（shop.js。「もう一回」の札は見えるように残す）
     return true;
   }
-  if (!isKakutei()) { playCount++; totalYen += yen; }   // 確定モードの結果は、回数にも合計にも入れない
-  saveStats(prize);    // 先に挑戦の記録（はじめての時はお年玉帳から作るので、帳面に足す前にする）
-  saveToBook(prize);
+  // 親戚のぽち袋（shop.js）：親戚がいると、1回でぽち袋が何枚も出る。
+  //   1枚ずつ、同じ賞金表・同じ確率で別々に引く（「もう一回」は引き直し）。いちばん最後が本命（盤やカードで出た分）。
+  //   惜しい演出は本命（最後の1枚）だけ。確定モードでは親戚は来ない（1枚だけ）
+  const table = GAMES[mode].table, extras = [];
+  for (let k = 1; k < (isKakutei() ? 1 : Shop.draws(mode)); k++) {
+    let x;
+    do { x = table[drawPrize(table)]; } while (x.t === "もう一回");
+    extras.push(x);
+  }
+  const all = [...extras, prize], multi = all.length > 1;
+  const sum = all.reduce((a, x) => a + yenOf(x), 0);
+  const yen = Math.max(...all.map(yenOf));                  // お祝いの大きさは、いちばん大きい1枚で決める
+  const head = multi ? `${all.length}枚で 合計 ${sum}円` : prize.t;
+  const amounts = multi ? all.map(x => x.t).join("・") : "";   // 1枚ずつの金額（札の下に小さく）
+
+  if (!isKakutei()) { playCount++; totalYen += sum; Shop.add(sum); }   // 確定モードの結果は、回数にも合計にも財布にも入れない（1回の操作で1年）
+  saveStats(all);      // 先に挑戦の記録（はじめての時はお年玉帳から作るので、帳面に足す前にする）
+  saveToBook(all);
+  Shop.showPochi(all);   // 画面の下の親戚の列に、1枚ずつの金額を出す
 
   // 金額に合わせてお祝いする
   if (yen >= CELEBRATE.big.minYen) {
-    showMessage(prize.t + " 獲得", "big"); SE.play("fanfare"); confetti(CELEBRATE.big.confetti); fireworks(CELEBRATE.big.fireworks); rainFuku(CELEBRATE.big.fuku);
+    showMessage(head + " 獲得", "big", amounts); SE.play("fanfare"); confetti(CELEBRATE.big.confetti); fireworks(CELEBRATE.big.fireworks); rainFuku(CELEBRATE.big.fuku);
   } else if (yen >= CELEBRATE.medium.minYen) {
-    showMessage(prize.t + " 獲得", "win"); SE.play("fanfare"); confetti(CELEBRATE.medium.confetti); fireworks(CELEBRATE.medium.fireworks); rainFuku(CELEBRATE.medium.fuku);
+    showMessage(head + " 獲得", "win", amounts); SE.play("fanfare"); confetti(CELEBRATE.medium.confetti); fireworks(CELEBRATE.medium.fireworks); rainFuku(CELEBRATE.medium.fuku);
   } else if (yen >= CELEBRATE.small.minYen) {
-    showMessage(prize.t + " 獲得", "win"); SE.play("chime", {n: 3}); confetti(CELEBRATE.small.confetti); fireworks(CELEBRATE.small.fireworks);
+    showMessage(head + " 獲得", "win", amounts); SE.play("chime", {n: 3}); confetti(CELEBRATE.small.confetti); fireworks(CELEBRATE.small.fireworks);
   } else if (yen > 0) {
-    showMessage(prize.t, "win"); SE.play("chime", {n: 2});
+    showMessage(head, "win", amounts); SE.play("chime", {n: 2});
   } else {
-    showMessage("0円", "lose", "残念…"); SE.play("sad"); shake(pane);
+    showMessage(multi ? head : "0円", "lose", multi ? amounts : "残念…"); SE.play("sad"); shake(pane);
   }
   // 惜しい：金額の札の下に「惜しい！〇〇」と、ちょっとうざい一言（NEAR_TAUNTS から1つ）
-  if (near) { showMessage(prize.t, "near", ["惜しい！" + nearText, pickOne(NEAR_TAUNTS)]); shake(pane); }
+  if (near) { showMessage(head, "near", ["惜しい！" + nearText, pickOne(NEAR_TAUNTS)]); shake(pane); }
 
   updateStatus();
-  lastResult = {t:prize.t, gameName:GAME_NAMES[mode], game:mode, kakutei:isKakutei(), tryNo:statsOf().plays};
+  // t=金額（何枚も出たときは合計）, main=本命の1枚, count=ぽち袋の枚数, sum=合計
+  lastResult = {t: multi ? sum + "円" : prize.t, main:prize.t, count:all.length, sum, gameName:GAME_NAMES[mode], game:mode, kakutei:isKakutei(), tryNo:statsOf().plays};
   // ストーリー用の動画（story-video.js）で使う：ひとこと・テストかどうか・ルーレットの動きの記録
   const gm = grandmaItem(prize.t);
-  lastResult.word = near ? "惜しい！" + nearText : gm ? "おばあちゃんの所持品！" : yen >= BIG_PRIZE_YEN ? "大当たり！" : yen > 0 ? "" : "残念…";
-  lastResult.label = gm ? `👵${gm.name}　${manYen(prize.t)}` : prize.t;
+  lastResult.word = near ? "惜しい！" + nearText : gm ? "おばあちゃんの所持品！" : yen >= BIG_PRIZE_YEN ? "大当たり！" : sum > 0 ? "" : "残念…";
+  lastResult.label = multi ? `ぽち袋${all.length}枚で 合計 ${gm ? manYen(sum + "円") : sum + "円"}` : gm ? `👵${gm.name}　${manYen(prize.t)}` : prize.t;
   lastResult.test = Release.dev;
   lastResult.spin = mode === "wheel" && typeof lastSpin !== "undefined" ? lastSpin : null;
   $("save").hidden = false;
   onChange.forEach(fn => fn());   // 挑戦回数・シェアのボタンなどを書きかえる
+  Shop.onAward();                 // オート回しが回数を数える（shop.js）
   return false;
 }
 

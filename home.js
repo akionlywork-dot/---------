@@ -70,7 +70,7 @@ function updateShare(){
   const sum = normal.reduce((a, x) => a + yenOf(x), 0);
   const early = Release.phase() === "early" ? "\n先行プレイ中" : "";
   const text = normal.length
-    ? `${SITE_NAME}で ${normal.length}年分のお年玉をもらって、合計 ${sum}円になりました${early}\n#${HASHTAG}`
+    ? `${SITE_NAME}で ${countYears(normal)}年分のお年玉をもらって、合計 ${sum}円になりました${early}\n#${HASHTAG}`
     : `${SHARE_TITLE}\n${SITE_NAME}で運だめし！${early}\n#${HASHTAG}`;
   $("share").href = shareLink(text);
 }
@@ -85,23 +85,23 @@ let clearArmed = false;   // 「ぜんぶ消す」を1回押したら true（も
 function renderBook(){
   const all = readBook();
   const normal = all.filter(x => !x.s);            // 確定モード以外の記録
-  const sureCount = all.length - normal.length;    // 確定モードの記録の数
+  const sureCount = countYears(all.filter(x => x.s));   // 確定モードの記録の数（年）
   const sum = normal.reduce((a, x) => a + yenOf(x), 0);
 
-  // 日ごとに集計（確定モードは除く）。perDay["1/2"] = {s:合計, n:回数}
+  // 日ごとに集計（確定モードは除く）。perDay["1/2"] = {s:合計, n:何年分}。親戚のぽち袋で同じ時刻の記録は、まとめて1年
   const perDay = {};
-  normal.forEach(x => {
+  normal.forEach((x, k) => {
     const key = monthDay(new Date(x.d));
     perDay[key] = perDay[key] || {s: 0, n: 0};
     perDay[key].s += yenOf(x);
-    perDay[key].n++;
+    if (k === 0 || normal[k - 1].d !== x.d) perDay[key].n++;
   });
   const days = Object.keys(perDay).slice(-CHART_DAYS);
   const maxYen = Math.max(1, ...days.map(k => perDay[k].s));   // いちばん多い日（棒の長さの基準）
 
   // 合計
   $("sum").innerHTML = all.length
-    ? `全${normal.length}年分　合計 <b>${sum}円</b>${sureCount ? `<br><small>★確定モードの${sureCount}年分は、合計に入れていません</small>` : ""}`
+    ? `全${countYears(normal)}年分　合計 <b>${sum}円</b>${sureCount ? `<br><small>★確定モードの${sureCount}年分は、合計に入れていません</small>` : ""}`
     : "まだ記録がありません。遊ぶとここに残ります。";
   // 先行プレイ中は、記録が全面公開の日に消えることを小さく書いておく
   if (Release.phase() === "early") $("sum").innerHTML += `<br><small class="early-note">先行プレイの記録は、${Release.launchText}に消えます</small>`;
