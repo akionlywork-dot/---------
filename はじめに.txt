@@ -70,9 +70,16 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   ルーレット盤の絵 ………… roulette-core.js の paintDisc（立体の色・金の輪・金の鋲。おばあちゃんの盤も同じ部品で描く）
   ルーレットの回り方 ……… roulette-games.js の WHEEL_SPIN と spinWheelTo（ファイルの上のほうに数字がまとめてある）
                               turns=回る周の数 / windup・windupTime=回す前に少しひく角度と時間 / accel=加速の割合
-                              settle・settleTime=止まったあとの盤のゆれ / nearEdge・nearCreep=惜しいときの端ギリギリとじわじわ
-                              ptrPush・ptrStiff・ptrDamp=針が鋲に押される強さ・戻るばね・ゆれのおさまり方
+                              settle・settleTime=止まったあとの盤のゆれ / nearLean・nearCreep=惜しいときの、鋲が針を押したまま止まる深さとじわじわ
                               ※ 最後の角度は、どの動き方でも必ず目標（決まったマス）にぴったり合わせている
+  針と鋲の当たり判定 ……… roulette-games.js の PTR・pinBlock・movePointer（数字は WHEEL_SPIN の ptr〜）
+                              針の形（赤い三角）と金の鋲の形どおりに当たりを調べ、鋲が針に入りこまないよう押し出す
+                              ptrTop・ptrWidth=針の位置と大きさ（針の絵もこの数字で置く。鋲にどれだけ深くかかるかが決まる）
+                              ptrStiff・ptrDamp=戻るばねとゆれのおさまり方 / ptrBounce=はね返り / ptrMax=倒れられる角度
+                              鋲の位置と大きさは roulette-core.js の WHEEL の pinInset・pinSize（盤の絵と当たり判定の両方で使う）
+                              「カチッ」は鋲が針に当たった瞬間に、ぶつかった強さに合わせた大きさで鳴る
+                              当たりのマスは「針の先がのっているマス」。鋲は針の真ん中を越えても、しばらく（PTR.release 度）
+                              針を押したままなので、止める位置はその分をよけて選んでいる（spinWheelTo の offset）
   おばあちゃんの資産 …… prizes.js の GRANDMA（oneIn=出る割合、table=資産の名前・金額・出やすさ w）
                               演出の長さは roulette-grandma.js の GRANDMA_TIME
   ちょいあまの強さ ……… prizes.js の SWEET（oneInBoost=10 で 1000〜5000円の確率が10倍）

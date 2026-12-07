@@ -31,6 +31,8 @@ const WHEEL = {                    // ルーレット盤の絵（キャンバス
   fontTop: 44,                     // いちばん上の賞金（10000円）の文字の大きさ
   font: 38,                        // ほかのマスの文字の大きさ
   bulbs: 24,                       // 盤のまわりの電球の数
+  pinInset: 22,                    // マスの境目の金の鋲：盤のふちから鋲の中心までの距離
+  pinSize: 7.5,                    // 鋲の半径（線の太さ 2.5 は別）。針との当たり判定もこの大きさで計算する（roulette-games.js）
 };
 
 const LONG_MESSAGE = 12;           // 結果の文がこの文字数より長いと、小さめの文字で出す
@@ -209,8 +211,8 @@ function paintDisc(ctx, count, look, opts = {}){
   ring(c - 11, 2, "#3a2a20");
   ring(c - 1.5, 3, "#3a2a20");
   for (let k = 0; k < count; k++) {
-    const x = c + Math.cos(toRadian(k * angle)) * (c - 22), y = c + Math.sin(toRadian(k * angle)) * (c - 22);
-    ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fillStyle = DISC_GOLD; ctx.fill();
+    const x = c + Math.cos(toRadian(k * angle)) * (c - WHEEL.pinInset), y = c + Math.sin(toRadian(k * angle)) * (c - WHEEL.pinInset);
+    ctx.beginPath(); ctx.arc(x, y, WHEEL.pinSize, 0, Math.PI * 2); ctx.fillStyle = DISC_GOLD; ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
   }
   // 真ん中の飾り（.hub）のまわりの金の輪

@@ -70,22 +70,30 @@ const pickTease = game => REDUCED_MOTION ? NEAR_TEASES[game][0] : pickOne(NEAR_T
 // 回り方の数字（調整しやすいように、ここにまとめてある。角度は度、時間はミリ秒）
 const WHEEL_SPIN = {
   turns: 6,           // 止まるまでに回る回数（ぐるっと6周以上）
-  wobble: .7,         // ふつうのとき、マスの中で止まる位置のばらつき（1マスの何割か）
+  wobble: .9,         // ふつうのとき、止まる位置のばらつき（針がきちんとマスに入る範囲の何割を使うか）
   windup: 12,         // 回し始めの「ため」：少し逆にひく角度
   windupTime: 300,    // 「ため」の時間
   accel: .12,         // 加速にかける時間の割合（そのあと最高速 → 摩擦で減速。最後の1〜2マスはじわっと遅くなる）
   settle: 1.4,        // 止まったあと、盤が少しだけゆれる角度（マスからはみ出さない小ささ）
   settleTime: 500,    // ゆれて落ち着くまでの時間
-  nearEdge: .43,      // 惜しいとき、マスの端（隣の大賞ギリギリ）に寄せる量（1マスの何割か）
+  nearLean: 4,        // 惜しい「ギリギリ」：大賞との境目の鋲が、針の真ん中を何度 越えたところで止めるか
+                      //   （鋲が針を押して大きく倒したまま止まる。PTR.release − ptrMargin より大きくはしない）
   nearCreep: 30,      // 惜しいとき、最後にじわじわ進む角度
   nearSplit: .72,     // 惜しいとき、全体の何割の時間で一度ほぼ止まるか
   fakeIn: .25,        // 惜しい「ずれ」：大当たりのマスに、どれだけ入りこんで止まって見せるか（1マスの何割か）
   wobbleOver: 4,      // 惜しい「ぐらぐら」：境目をどれだけ越えてゆれるか（度）
-  // 針：仕切り（金の鋲）に押されて倒れ、通りすぎると、ばねで戻る
-  ptrPush: 26,        // 鋲に押されて針が倒れる、いちばん大きい角度
-  ptrZone: 7,         // 鋲が針の何度手前まで来たら押し始めるか（遅いときほど大きく倒れる）
-  ptrStiff: 900,      // 針が戻るばねの強さ（大きいほど速く戻る）
-  ptrDamp: 15,        // 針のゆれの止まりやすさ（大きいほど、すぐ止まる）
+  // 針（ストッパー）：金の鋲に当たると、形どおりに押しのけられ、はね返り、ばねで戻る（movePointer）
+  ptrTop: -8.5,       // 針の絵の上のはし（舞台の大きさを100とした位置。マイナスは舞台より上）
+  ptrWidth: 12,       // 針の絵の幅（同じく 100 に対して）。この2つで、鋲にどれだけ深くかかるかが決まる
+                      //   今の数字：針の先が鋲の中心より少し下まで届き、鋲に押されると最大 約31度 倒れる
+                      //   深くするほど大きく倒れる（ptrMax より大きく倒れる深さにはしないこと）
+  ptrStiff: 1100,     // 針がまっすぐに戻るばねの強さ（大きいほど速く戻る）
+  ptrDamp: 18,        // 針のゆれのおさまりやすさ（大きいほど、すぐ止まる）
+  ptrBounce: .3,      // 鋲に当たったときの はね返り（0=はね返らない 〜 1=同じ速さではね返る）
+  ptrMax: 40,         // 針が倒れられる いちばん大きい角度（台に当たって、はね返る）
+  ptrStep: 1.2,       // 当たり判定を細かく分ける角度（盤がこれ以上動く1コマは、何回かに分けて調べる。速くても鋲をすりぬけない）
+  ptrClick: 25,       // 「カチッ」を続けて鳴らす いちばん短い間かく（ミリ秒）
+  ptrMargin: 2.5,     // 止める位置を、鋲が針から外れる角度より さらにこれだけ離す（止まったあとのゆれ settle より大きく）
 };
 const POINTER_ANGLE = 270;   // 針がある向き（上）を、盤の角度で表したもの
 
@@ -104,22 +112,103 @@ function spinCurve(p){
 const easeOut = p => 1 - (1 - p) * (1 - p);
 const easeInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 
-// 針の動き：鋲に押されて倒れ、通りすぎると ばねで戻る。速く回っているときは小刻みに、遅いときは大きく倒れる
-const pointer = { angle: 0, speed: 0 };
+// ============================================================
+// 針（ストッパー）と金の鋲の当たり判定
+// ============================================================
+// 座標は「舞台（.stage）の大きさを 100」としたもの。盤の中心は (50, 50)、上が y の小さいほう。
+// 針の角度 θ は CSS の rotate と同じ（プラス＝時計回り＝針の先が左へ）。
+//
+// 針の形：roulette2.html の針の絵（viewBox 40×64）と同じ。
+//   軸＝上の金の丸の中心（y=16）。本体＝赤い三角（y=22 で幅28 → y=62 の先でとがる）＋ふちの線 1.5
+//   当たり判定は、三角の中心線にそって並べた「円」の列で近似する（先ほど小さい円）
+// 鋲：盤の絵（roulette-core.js の paintDisc）と同じ位置・大きさ。盤（キャンバス）は舞台の 88%（半径 44）
+const PTR = (() => {
+  const W = WHEEL_SPIN.ptrWidth, H = W * 64 / 40, toStage = v => v / 40 * W;
+  const parts = [];
+  for (let y = 22; y <= 62; y += 2) parts.push({ t: toStage(y - 16), r: toStage(14 * (62 - y) / 40 + 1.5) });   // t=軸からの距離, r=その場所の針の太さの半分
+  const half = WHEEL.size / 2, scale = 44 / half;
+  return {
+    pivotY: WHEEL_SPIN.ptrTop + H * 16 / 64,            // 針の軸の高さ
+    parts,
+    pinRing: (half - WHEEL.pinInset) * scale,          // 盤の中心から鋲の中心まで
+    pinR: (WHEEL.pinSize + 1.25) * scale,              // 鋲の半径（線の太さの半分を足す）
+  };
+})();
+// 針の絵の位置と大きさを、当たり判定と同じ数字にそろえる（CSS の .ptr の top / width を上書き）
+(() => { const p = $("ptr"); if (!p) return;
+  p.style.top = WHEEL_SPIN.ptrTop + "%"; p.style.width = WHEEL_SPIN.ptrWidth + "%"; p.style.marginLeft = -WHEEL_SPIN.ptrWidth / 2 + "%"; })();
+
+// 盤の角度 wheel のとき、鋲 k が「針がその角度に入ると重なる」範囲を返す：{mid, half}（mid±half の範囲に針が入れない）
+// 鋲が針に届かないときは null
+function pinBlock(wheel, k, slice){
+  const phi = toRadian(wheel + k * slice);
+  const qx = PTR.pinRing * Math.cos(phi), qy = 50 + PTR.pinRing * Math.sin(phi) - PTR.pivotY;   // 軸から見た鋲の位置
+  if (qy <= 0) return null;                                  // 盤の下半分の鋲は関係ない
+  const d = Math.hypot(qx, qy);
+  let half = 0;
+  for (const s of PTR.parts) {                               // 針の円の列のどれかが、鋲と重なる角度の幅
+    const reach = PTR.pinR + s.r;
+    const c = (d * d + s.t * s.t - reach * reach) / (2 * d * s.t);
+    if (c < 1) half = Math.max(half, Math.acos(Math.max(-1, c)));
+  }
+  if (!half) return null;
+  return { mid: Math.atan2(-qx, qy) * 180 / Math.PI, half: half * 180 / Math.PI };
+}
+// 鋲が針の真ん中を通りすぎてから、針から外れるまでの角度（盤の角度で）。止める位置を選ぶのに使う
+PTR.release = (() => { let r = 0; for (let d = 0; d < 60; d += .05) if (pinBlock(POINTER_ANGLE + d, 0, 360)) r = d; return r; })();
+
+// 針の動き：まっすぐに戻るばね ＋ 鋲との当たり判定。
+//   鋲が針に入りこもうとしたら、針を鋲の外へ押し出し、鋲の速さに合わせる（ぶつかる速さに応じて少しはね返る）。
+//   速く回っているときは、戻りきる前に次の鋲が来るので小刻みに。遅いときは大きく押されて、鋲を乗りこえたらパチンと戻る。
+//   1コマで盤が大きく動くときは、細かく分けて調べる（鋲が針をすりぬけないように）。
+// 戻り値：今、鋲が針に当たっているか
+const pointer = { angle: 0, speed: 0, touching: false, lastClick: 0, clicked: false };
 function movePointer(wheelNow, wheelBefore, count, dt){
-  const slice = 360 / count, moved = wheelNow - wheelBefore;
-  // 次の鋲が針に来るまでの角度（回っている向きで見る）
-  const toPin = (((POINTER_ANGLE - wheelNow) % slice) + slice) % slice;
-  const ahead = moved >= 0 ? toPin : slice - toPin;
-  const push = Math.max(0, 1 - ahead / WHEEL_SPIN.ptrZone) * WHEEL_SPIN.ptrPush * (moved >= 0 ? -1 : 1);
-  // ばね：針は push の角度に引っぱられる
-  const stiff = WHEEL_SPIN.ptrStiff, damp = REDUCED_MOTION ? 60 : WHEEL_SPIN.ptrDamp;
-  pointer.speed += (-stiff * (pointer.angle - push) - damp * pointer.speed) * dt;
-  pointer.angle += pointer.speed * dt;
-  // 鋲が当たっている間は、針は鋲より手前には戻れない（押されたまま）
-  if (Math.abs(push) > 0 && Math.abs(pointer.angle) < Math.abs(push)) { pointer.angle = push; pointer.speed = 0; }
+  const slice = 360 / count, S = WHEEL_SPIN;
+  const stiff = S.ptrStiff, damp = REDUCED_MOTION ? 60 : S.ptrDamp;
+  // 細かく分ける回数：盤が ptrStep 度動くごと、または 1/240 秒ごと（画面のコマが少ない端末でも、針が鋲をすりぬけない）
+  const steps = Math.min(400, Math.max(1, Math.ceil(Math.abs(wheelNow - wheelBefore) / S.ptrStep), Math.ceil(dt * 240)));
+  const h = dt / steps;
+  let touching = false, hitSpeed = 0;
+  for (let n = 1; n <= steps; n++) {
+    const wPrev = wheelBefore + (wheelNow - wheelBefore) * (n - 1) / steps;
+    const w = wheelBefore + (wheelNow - wheelBefore) * n / steps;
+    // ばね（まっすぐ下に戻ろうとする）
+    pointer.speed += (-stiff * pointer.angle - damp * pointer.speed) * h;
+    let next = pointer.angle + pointer.speed * h;
+    // 鋲との当たり判定（針の近くの鋲だけ）
+    for (let k = 0; k < count; k++) {
+      const now = pinBlock(w, k, slice);
+      // 針が今回動く道すじ（今の角度 → next）が、鋲の範囲にかかっていなければ当たらない
+      if (!now || Math.max(pointer.angle, next) <= now.mid - now.half || Math.min(pointer.angle, next) >= now.mid + now.half) continue;
+      // どちら側から当たったか：1つ前の、針と鋲の並び方で決める（鋲が通りぬけないように）
+      const before = pinBlock(wPrev, k, slice) || now;
+      const side = pointer.angle >= before.mid ? 1 : -1;
+      const edge = now.mid + side * now.half;                 // 針が行ける、鋲のぎりぎりの角度
+      const edgeSpeed = (edge - (before.mid + side * before.half)) / h;   // 鋲のふちが動く速さ
+      const rel = pointer.speed - edgeSpeed;                  // 針が鋲に向かってくる速さ（side と逆向きなら近づいている）
+      if (rel * side < 0) {
+        hitSpeed = Math.max(hitSpeed, Math.abs(rel));
+        // ぶつかって、はね返る（ゆっくり当たったときは、はね返らずに鋲にもたれる）
+        pointer.speed = edgeSpeed - (Math.abs(rel) > 20 ? rel * S.ptrBounce : 0);
+      }
+      next = edge;
+      touching = true;
+    }
+    // 台に当たるところまでしか倒れない（はね返る）
+    if (Math.abs(next) > S.ptrMax) { next = Math.sign(next) * S.ptrMax; if (pointer.speed * next > 0) pointer.speed *= -S.ptrBounce; }
+    pointer.angle = next;
+  }
+  // 「カチッ」：鋲が針に当たった瞬間に、ぶつかった強さに合わせた大きさで鳴らす
+  const now = performance.now();
+  if (touching && !pointer.touching && hitSpeed > 8 && now - pointer.lastClick > S.ptrClick) {
+    SE.play("tick", { vol: Math.min(1, .25 + hitSpeed / 900) });
+    pointer.lastClick = now;
+    pointer.clicked = true;
+  }
+  pointer.touching = touching;
   $("ptr").style.transform = `rotate(${pointer.angle.toFixed(2)}deg)`;
-  return push;
+  return touching;
 }
 
 // 盤を回して、マス i（count マスの盤）で止める。止まったら done() を呼ぶ
@@ -130,8 +219,23 @@ function movePointer(wheelNow, wheelBefore, count, dt){
 function spinWheelTo(i, count, opts = {}, done){
   const {nearSide = 0, duration = TIMING.wheelSpin, turns = WHEEL_SPIN.turns, tease = nearSide ? "edge" : "", onTease} = opts;
   const slice = 360 / count;
-  let offset = (Math.random() - .5) * slice * WHEEL_SPIN.wobble;      // マスの真ん中から少しずらす
-  if (nearSide) offset = nearSide * slice * WHEEL_SPIN.nearEdge;      // 惜しいときは大賞側の端ギリギリ
+  // ── 止める位置（マスの真ん中からのずれ offset）。針の当たり判定と食いちがわないように選ぶ ──
+  // 当たりのマスは「針の先がのっているマス」。鋲は針の真ん中を通りすぎても、PTR.release 度 進むまでは
+  // 針を押したまま（針の先はまだ前のマスにある）。なので、最後に動く向きで「先頭の鋲が通りすぎた直後」には止めない。
+  //   offset がプラス＝針がマスの右寄り（時計回りの先頭の鋲の近く）、マイナス＝左寄り（後ろの鋲の近く）
+  const dirEnd = tease === "fake" ? (nearSide || 1) : 1;              // 最後に動く向き（1=時計回り。「ずれ」だけは大賞から戻る向き）
+  const margin = WHEEL_SPIN.ptrMargin, release = PTR.release;
+  const lo = dirEnd > 0 ? -slice / 2 + margin : -slice / 2 + release + margin;   // 止めてよい offset の範囲
+  const hi = dirEnd > 0 ? slice / 2 - release - margin : slice / 2 - margin;
+  let offset = (lo + hi) / 2 + (Math.random() - .5) * (hi - lo) * WHEEL_SPIN.wobble;   // ふつうは範囲の中のどこか
+  if (nearSide && tease !== "fake") {
+    // 惜しい（ギリギリ・ぐらぐら）：
+    //   大賞が後ろ（-1）なら、大賞との境目の鋲が針の真ん中を nearLean 度 越えたところで止まる。
+    //     針は鋲に押されて大きく倒れたまま、先はまだこのマスにある（あと少しで乗りこえられない）
+    //   大賞が先（+1）なら、大賞との境目の鋲を越えて、針がパチンと落ちたばかりのところで止まる
+    offset = nearSide < 0 ? -(slice / 2 + Math.min(WHEEL_SPIN.nearLean, release - margin)) : hi;
+  }
+  if (tease === "fake") offset = nearSide * (slice / 2 - release - margin);   // 「ずれ」：大賞から戻って、鋲を越えて落ちたところ
   const gap = slice / 2 - Math.abs(offset);                           // 止まる位置から、大賞との境目までの角度
   const back = REDUCED_MOTION ? 0 : WHEEL_SPIN.windup;
   const before = wheelAngle, startAngle = before - back;
@@ -160,7 +264,8 @@ function spinWheelTo(i, count, opts = {}, done){
   }
   if (tease === "wobble") {
     // 境目の上でぐらぐら（大賞のマスに3回はみ出して、3回とも戻ってくる）
-    const over = gap + WHEEL_SPIN.wobbleOver;
+    // 鋲が針から外れる手前（release の 1.5度手前）まで押しこんで戻る＝針はぐいっと倒れるが、大賞には落ちない
+    const over = Math.max(0, release - 1.5 - (-gap));
     parts.push({ ms: TIMING.wheelWobble, start: onTease, at: p => final - nearSide * over * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p * .45) });
   }
   if (!REDUCED_MOTION) {
@@ -184,19 +289,26 @@ function spinWheelTo(i, count, opts = {}, done){
     wheelCanvas.style.transform = `rotate(${wheelAngle}deg)`;
     movePointer(wheelAngle, prev, count, Math.min((now - last) / 1000, .05));
     last = now;
-    // マスの境目（鋲）を通ったら「カチッ」
+    // 「カチッ」はふつう、鋲が針に当たったとき（movePointer）に鳴る。
+    // 針が倒れたままで鋲に当たらずに境目を通ったときだけ、ここで小さく鳴らす（速いときに音がぬけないように）
     const sliceNow = sliceAtPointer(wheelAngle, count);
-    if (sliceNow !== lastSlice) { lastSlice = sliceNow; SE.play("tick"); }
+    if (sliceNow !== lastSlice) {
+      lastSlice = sliceNow;
+      if (!pointer.clicked) SE.play("tick", { vol: .5 });
+      pointer.clicked = false;
+    }
     if (k < parts.length) { requestAnimationFrame(frame); return; }
     wheelAngle = final;   // 念のため、ぴったり目標に合わせる
     wheelCanvas.style.transform = `rotate(${final}deg)`;
     stage.classList.remove("spin");
     // 針がまだゆれていたら、ばねで落ち着かせる（鋲のすぐ手前で止まったときは、鋲にもたれたまま）
-    (function relax(){
-      const push = movePointer(final, final, count, 1 / 60);
-      if (Math.abs(pointer.angle - push) < .3 && Math.abs(pointer.speed) < 5) return;
-      requestAnimationFrame(relax);
-    })();
+    let relaxStart = performance.now(), relaxLast = relaxStart;
+    (function relax(now){
+      const touching = movePointer(final, final, count, Math.min((now - relaxLast) / 1000, .05) || 1 / 60);
+      relaxLast = now;
+      if ((touching || Math.abs(pointer.angle) < .2) && Math.abs(pointer.speed) < 3) return;
+      if (now - relaxStart < 4000) requestAnimationFrame(relax);
+    })(relaxStart);
     // 止まったマスを光らせる：光を、止まったマスの真ん中の向きに回して重ねる
     // （マスの真ん中は盤の角度 final ＋ (i+0.5)マス分。光の絵は上向き＝POINTER_ANGLE なので、その差だけ回す）
     $("win").style.transform = `rotate(${final + (i + .5) * slice - POINTER_ANGLE}deg)`;
@@ -214,9 +326,14 @@ function spin(){
   // 隣のマスが「大当たり」（BIG_PRIZE_YEN＝3000円以上）なら、「惜しい」にできる
   const isBig = n => yenOf(items[n]) >= BIG_PRIZE_YEN;
   const neighbors = [[(i + SLICE_COUNT - 1) % SLICE_COUNT, -1], [(i + 1) % SLICE_COUNT, 1]].filter(([n]) => isBig(n));   // [マスの番号, どちら側か]
-  const bigNeighbor = neighbors.length ? pickOne(neighbors) : null;
+  let bigNeighbor = neighbors.length ? pickOne(neighbors) : null;
   const near = !grandma && !isKakutei() && !!bigNeighbor && yenOf(items[i]) < BIG_PRIZE_YEN && Math.random() < NEAR_RATE.wheel;
-  const tease = near ? pickTease("wheel") : "";
+  let tease = near ? pickTease("wheel") : "";
+  // 「ぐらぐら」は、大賞が後ろ側（-1）のときだけできる（鋲が針を押したまま、越えそうで越えない）。前側しかなければ「ギリギリ」にする
+  if (tease === "wobble") {
+    const back = neighbors.find(([, side]) => side < 0);
+    if (back) bigNeighbor = back; else tease = "edge";
+  }
   const big = near ? items[bigNeighbor[0]].t : "";
   const nearText = { edge: big + "の隣！", fake: big + "に止まったのに、ずれた！", wobble: big + "に落ちそうで落ちない！" }[tease] || "";
 

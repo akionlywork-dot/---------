@@ -98,7 +98,8 @@ body[data-theme=wa] .rim{background:var(--c-red)}
 .stage.jackpot .b{animation:flash .16s steps(2) infinite}
 @keyframes flash{to{opacity:.15}}
 /* 針：上の金の軸を中心に、仕切り（金の鋲）に押されて倒れ、ばねで戻る（角度は roulette-games.js の movePointer が毎コマ決める） */
-.ptr{position:absolute;left:50%;top:-5%;width:12%;margin-left:-6%;transform-origin:50% 25%;z-index:3}
+.ptr{position:absolute;left:50%;top:-8.5%;width:12%;margin-left:-6%;   /* 位置と幅は roulette-games.js の WHEEL_SPIN.ptrTop / ptrWidth が上書き（当たり判定と同じ数字にする） */
+transform-origin:50% 25%;z-index:3}
 .ptr svg{display:block;width:100%;height:auto}
 /* 真ん中の飾り（金の丸に「福」。押すボタンではない。回すのは下の操作バー） */
 .hub{position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;margin:-13% 0 0 -13%;border-radius:50%;z-index:2;display:grid;place-items:center;

@@ -113,13 +113,14 @@ window.SE = (function () {
   // ============================================================
   // 鳴らす
   // ============================================================
+  // opt.vol = その回だけの音の大きさ（1 = いつもどおり。0.3 なら小さく）。opt.when = 何秒後に鳴らすか
   function play(name, opt = {}){
     const def = SOUNDS[name];
     if (!def || muted || !ctx) return;
     if ((playing[name] || 0) >= def.max) return;   // 同時に鳴らす数をこえたら、鳴らさない
     const t = ctx.currentTime + (opt.when || 0) + .005;
     const out = ctx.createGain();
-    out.gain.value = def.vol * wobble(VOLUME_WOBBLE);
+    out.gain.value = def.vol * (opt.vol === undefined ? 1 : opt.vol) * wobble(VOLUME_WOBBLE);
     out.connect(master);
     const pitch = wobble(PITCH_WOBBLE);
 
