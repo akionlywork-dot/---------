@@ -362,10 +362,27 @@ function particleLoop(){
 // 賞金表 table から1つ選ぶ（戻り値は何番目か）。extra=true は親戚のぽち袋（本命ではない分）
 //   ・オート回し中は「もう一回」を出さない（出たら、その場で引き直す。「もう一回」はもともと引き直しなので、確率は変わらない）
 //   ・本命が 1000円以上のときは、その回だけ高速・スキップを解除して、ふつうの速さで見せる（shop.js の Shop.normalOnce）
+// 親戚のぽち袋（shop.js）は、本命と同時にここで引いておく（award が使う）。
+//   親戚のほうが大きく当たったら、本命と入れかえる → 盤やカードの演出で、その大きい金額を見せる。
+//   入れかえても、ぽち袋の金額の組み合わせは同じなので、1枚ずつの確率は変わらない
+let pendingExtras = null;
 function drawPrize(table = items, extra = false){
   let i = drawOnce(table);
   if (!isKakutei() && Shop.autoOn()) while (table[i].t === "もう一回") i = drawOnce(table);
-  if (!extra && yenOf(table[i]) >= SHOP.normalFromYen) Shop.normalOnce();
+  if (extra) return i;
+  pendingExtras = null;
+  if (table[i].t !== "もう一回" && !isKakutei()) {
+    const extras = [];
+    for (let k = 1; k < Shop.draws(mode); k++) {
+      let x;
+      do { x = table[drawPrize(table, true)]; } while (x.t === "もう一回");
+      extras.push(x);
+    }
+    const best = extras.reduce((b, x, k) => yenOf(x) > yenOf(b < 0 ? table[i] : extras[b]) ? k : b, -1);
+    if (best >= 0) { const main = table[i]; i = table.indexOf(extras[best]); extras[best] = main; }   // 親戚の大当たりを本命に
+    pendingExtras = { table, extras };
+  }
+  if (yenOf(table[i]) >= SHOP.normalFromYen) Shop.normalOnce();
   return i;
 }
 function drawOnce(table){
@@ -462,9 +479,13 @@ function award(prize, near, nearText, again){
   }
   // 親戚のぽち袋（shop.js）：親戚がいると、1回でぽち袋が何枚も出る。
   //   1枚ずつ、同じ賞金表・同じ確率で別々に引く（「もう一回」は引き直し）。いちばん最後が本命（盤やカードで出た分）。
+  //   ふつうは drawPrize で本命と同時に引いてある（親戚が大きく当たったら、本命と入れかえ済み）。引いてなければここで引く
   //   惜しい演出は本命（最後の1枚）だけ。確定モードでは親戚は来ない（1枚だけ）
-  const table = GAMES[mode].table, extras = [];
-  for (let k = 1; k < (isKakutei() ? 1 : Shop.draws(mode)); k++) {
+  const table = GAMES[mode].table;
+  const pre = pendingExtras && pendingExtras.table === table ? pendingExtras.extras : null;
+  pendingExtras = null;
+  const extras = pre || [];
+  for (let k = pre ? Shop.draws(mode) : 1; k < (isKakutei() ? 1 : Shop.draws(mode)); k++) {
     let x;
     do { x = table[drawPrize(table, true)]; } while (x.t === "もう一回");
     extras.push(x);
