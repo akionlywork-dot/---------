@@ -7,7 +7,7 @@
 // ============================================================
 // 合言葉と、それで変わるモード（※変えないこと）
 const PASSWORDS = {"かくてい":"sure", "ちょいあま":"sweet", "ふつう":"normal"};
-const MODE_MESSAGES = {sure:"確定モード", sweet:"ちょいあまモード", normal:"ふつうにもどしました"};
+const MODE_MESSAGES = {sure:"ネタモード", sweet:"ちょいあまモード", normal:"ふつうにもどしました"};
 
 const SECRET_TAP = { count: 3, within: 1500 };   // タイトルを 1.5秒以内に 3回タップすると、合言葉の入力欄が出る
 const SAVE_IMAGE = { width: 1080, height: 1350 }; // 保存する画像の大きさ（ピクセル。SNS で見やすい 4:5 の縦長）
@@ -74,7 +74,7 @@ function saveResultImage(){
   text(lastResult.count > 1 ? `${lastResult.gameName}・ぽち袋${lastResult.count}枚の合計` : lastResult.gameName, 40, INK, 465);   // 親戚がいて何枚も出たときは合計
   text(lastResult.t, 150, RED, 615, true);
   // 何年目のお年玉か（お年玉は年に1回なので、1回＝1年と数える。確定モードは数えないので、別の書き方）
-  text(lastResult.kakutei ? "★確定モード（年数には数えない）" : `${lastResult.tryNo}年目のお年玉`, 60, INK, 780);
+  text(lastResult.kakutei ? "★ネタモード（年数には数えない）" : `${lastResult.tryNo}年目のお年玉`, 60, INK, 780);
   // 今までに大当たりが出た回数（10000円の確率の文字は、出さないことにした）
   text(`これまで ${odds.plays}年で、${odds.t}は ${odds.hits}回`, 42, INK, 900);
   text(`今日は ${today.count}年分　合計 ${today.yen}円`, 42, INK, 980);
@@ -158,7 +158,7 @@ function renderPay(){
   else if (mode === "gara") html = head("玉の色と金額", "玉") + table.map((x, k) => `<tr><td><span class="dot" style="background:${ballColor(x.t)}"></span></td><td>${x.t}</td>${odds(k)}</tr>`).join("") + foot("出てきた玉の金額がもらえる");
   else {   // ルーレット・カード・鏡開きは、同じ金額をまとめて出す
     let rows = oddsByAmount(table, luckMode).map(x => `<tr><td>${x.t}</td><td class="odds">${x.text}</td></tr>`).join("");
-    if (mode === "wheel") rows += `<tr><td>？？？<br><small>ひみつの確定演出</small></td><td class="odds">1/${GRANDMA.oneIn}</td></tr>`;   // おばあちゃん（roulette-grandma.js）
+    if (mode === "wheel") rows += `<tr><td>？？？<br><small>ひみつの演出</small></td><td class="odds">？？？</td></tr>`;   // おばあちゃん（roulette-grandma.js）。確率はひみつ
     html = head("あたり表", "金額") + rows + foot(mode === "card" ? "3枚から1枚えらぶ。めくった金額がもらえる。「もう一回」はえらび直し"
       : mode === "kagami" ? "割れた5つのかけらから1つえらぶ。めくった金額がもらえる。「もう一回」はえらび直し"
       : "針が止まったマスの金額。「もう一回」は自動でもう一度回る");
@@ -174,24 +174,18 @@ function payMore(table){
   let html = `<p class="pay-note">確率は <b>ぽち袋1枚ごと</b> です。`;
   if (n > 1 && pTop && pTop.p > 0) html += `今は親戚がいて1回で${n}枚引くので、${top.t}が出る見込みは 1回で約${n}/${Math.round(1 / pTop.p)} です。`;
   html += "</p>";
-  // 遺産相続チャンス（roulette-inherit.js）：どの遊びでも、1回の操作ごとに 1/oneIn。遺産ルーレットの中身と確率
-  const wsum = INHERIT.table.reduce((a, x) => a + x.w, 0);
-  const inheritList = INHERIT.table.map(x => `${x.name} ${manYen(x.t)}（約${Math.round(x.w / wsum * 100)}%）`).join("・");
-  html += `<p class="pay-note">📜<b>遺産相続チャンス</b>：1回の操作ごとに 1/${INHERIT.oneIn}`
-    + (INHERIT.afterAllAbilities ? "（どれか1つの遊びで、ショップの能力を全部そろえると起こるようになる）" : "")
-    + `。遠い親戚から遺産が届き、遺産ルーレットで中身が決まる：${inheritList}</p>`;
+  // 遺産相続チャンス（roulette-inherit.js）は完全にひみつなので、あたり表には書かない
   if (!Shop.has("detail")) return html;
   // 詳細：金額ごとの確率（1/〇〇）と、自分がこの遊びで出した回数（お年玉帳から。確定モードは数えない）
   const mine = readBook().filter(x => !x.s && x.m === mode);
   const rows = oddsByAmount(table, luckMode).filter(x => x.t !== "もう一回").map(x =>
     `<tr><td>${x.t}</td><td class="odds">${x.p > 0 ? "1/" + (1 / x.p).toFixed(1 / x.p >= 100 ? 0 : 1).replace(/\.0$/, "") : "出ない"}</td><td class="odds">${mine.filter(r => r.t === x.t).length}回</td></tr>`).join("");
   return html + `<b>📜 くわしい確率と、あなたの記録</b><table><tr class="th"><td>金額</td><td class="odds">確率</td><td class="odds">出た回数</td></tr>${rows}</table>`
-    + `<small>この遊びで ${countYears(mine)}年分・ぽち袋${mine.length}枚（確定モードは入れない）</small>`;
+    + `<small>この遊びで ${countYears(mine)}年分・ぽち袋${mine.length}枚</small>`;
 }
 
 // 合言葉のモード中なら、あたり表に一言そえる
 function luckNote(){
-  if (isKakutei()) return `<br><small>★確定モード中：いつも ${topPrize(GAMES[mode].table).t}（下の確率は ふつうのとき）</small>`;
   if (luckMode === "sweet") return "<br><small>ちょいあまモード中（1000〜5000円の確率が上がっている）</small>";
   return "";
 }

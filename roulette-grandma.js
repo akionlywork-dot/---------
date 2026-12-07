@@ -138,7 +138,7 @@ function dropSlice(i, then){
 function showGrandma(){
   const el = document.createElement("div");
   el.id = "grandma";
-  el.innerHTML = '<div class="dim"></div><div class="rays"></div><div class="card"><p class="face">👵</p><p class="t1">おばあちゃん 登場！</p><p class="t2">所持品ルーレット 確定！</p></div>';
+  el.innerHTML = '<div class="dim"></div><div class="rays"></div><div class="card"><p class="face">' + kinFace("grandma") + '</p><p class="t1">おばあちゃん 登場！</p><p class="t2">所持品ルーレット 確定！</p></div>';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), GRANDMA_TIME.appear);
   SE.play("don"); SE.play("don", {when: .15});

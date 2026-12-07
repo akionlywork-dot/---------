@@ -137,3 +137,6 @@ body.fx-skip .pane *:not(.lanterns):not(.lanterns *){animation-duration:.08s!imp
 #colbtn{font:inherit;font-size:16px;min-height:var(--tap-min);padding:6px 16px;color:var(--c-gold-text);background:var(--c-gold-light);border:var(--line);border-radius:999px;cursor:pointer}
 #colbtn:active{transform:scale(.95)}
 .actions{flex-wrap:wrap}   /* お年玉帳・コレクション・Xでシェア の3つが、せまい画面では2段になる */
+
+/* 親戚の顔の小さなアイコン（お年玉帳・コレクションで、おばあちゃんの資産の前に出す。絵は shop.js の kinFace） */
+.kin-ic svg{width:1.4em;height:1.4em;vertical-align:-.35em;margin-right:2px}

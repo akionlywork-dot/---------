@@ -462,9 +462,7 @@ function saveStats(list){
 
 // 下の「何年分・合計」の文字を書きかえる（お年玉は年に1回なので、1回＝1年と数える。数え方は回数と同じ）
 function updateStatus(){
-  $("st").textContent = isKakutei()
-    ? `確定モード中（記録は別あつかい）　合計 ${totalYen}円`
-    : `${playCount}年分　合計 ${totalYen}円`;
+  $("st").textContent = `${playCount}年分　合計 ${totalYen}円`;   // 確定モードのことは画面に書かない
 }
 
 // 結果を出す。prize=賞金表の1行, near=惜しい演出をするか, nearText=惜しいときの一言, again=もう一回のときに呼ぶ関数
@@ -522,7 +520,7 @@ function award(prize, near, nearText, again){
   // ストーリー用の動画（story-video.js）で使う：ひとこと・テストかどうか・ルーレットの動きの記録
   const gm = grandmaItem(prize.t);
   lastResult.word = near ? "惜しい！" + nearText : gm ? "おばあちゃんの所持品！" : yen >= BIG_PRIZE_YEN ? "大当たり！" : sum > 0 ? "" : "残念…";
-  lastResult.label = multi ? `ぽち袋${all.length}枚で 合計 ${gm ? manYen(sum + "円") : sum + "円"}` : gm ? `👵${gm.name}　${manYen(prize.t)}` : prize.t;
+  lastResult.label = multi ? `ぽち袋${all.length}枚で 合計 ${gm ? manYen(sum + "円") : sum + "円"}` : gm ? `おばあちゃんの${gm.name}　${manYen(prize.t)}` : prize.t;
   lastResult.test = Release.dev;
   lastResult.spin = mode === "wheel" && typeof lastSpin !== "undefined" ? lastSpin : null;
   $("save").hidden = false;

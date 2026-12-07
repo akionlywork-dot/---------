@@ -85,7 +85,6 @@ let clearArmed = false;   // 「ぜんぶ消す」を1回押したら true（も
 function renderBook(){
   const all = readBook();
   const normal = all.filter(x => !x.s);            // 確定モード以外の記録
-  const sureCount = countYears(all.filter(x => x.s));   // 確定モードの記録の数（年）
   const sum = normal.reduce((a, x) => a + yenOf(x), 0);
 
   // 日ごとに集計（確定モードは除く）。perDay["1/2"] = {s:合計, n:何年分}。親戚のぽち袋で同じ時刻の記録は、まとめて1年
@@ -101,7 +100,7 @@ function renderBook(){
 
   // 合計
   $("sum").innerHTML = all.length
-    ? `全${countYears(normal)}年分　合計 <b>${sum}円</b>${sureCount ? `<br><small>★確定モードの${sureCount}年分は、合計に入れていません</small>` : ""}`
+    ? `全${countYears(normal)}年分　合計 <b>${sum}円</b>`
     : "まだ記録がありません。遊ぶとここに残ります。";
   // 先行プレイ中は、記録が全面公開の日に消えることを小さく書いておく
   if (Release.phase() === "early") $("sum").innerHTML += `<br><small class="early-note">先行プレイの記録は、${Release.launchText}に消えます</small>`;
@@ -109,11 +108,11 @@ function renderBook(){
   $("chart").innerHTML = days.map(k =>
     `<div class="bar"><span>${k}</span><i style="width:${Math.max(perDay[k].s / maxYen * 100, 2)}%"></i><em>${perDay[k].s}円（${perDay[k].n}年分）</em></div>`).join("");
   // 新しい順の一覧
-  $("list").innerHTML = all.slice(-LIST_COUNT).reverse().map(x => {
+  $("list").innerHTML = normal.slice(-LIST_COUNT).reverse().map(x => {
     const t = new Date(x.d);
     const gm = grandmaItem(x.t);   // おばあちゃんの所持品ルーレットで出た資産なら、名前もそえる
     const ih = inheritItem(x.t);   // 遺産相続チャンスで出た遺産なら、名前もそえる
-    return `<li>${monthDay(t)} ${pad2(t.getHours())}:${pad2(t.getMinutes())}　${GAME_NAMES[x.m] || ""}　${gm ? `👵${gm.name} ` : ih ? `📜遺産 ${ih.name} ` : ""}${x.t}${x.s ? "　★確定" : ""}</li>`;
+    return `<li>${monthDay(t)} ${pad2(t.getHours())}:${pad2(t.getMinutes())}　${GAME_NAMES[x.m] || ""}　${gm ? `<span class="kin-ic">${kinFace("grandma")}</span>${gm.name} ` : ih ? `📜遺産 ${ih.name} ` : ""}${x.t}</li>`;
   }).join("");
 
   $("clr").textContent = "ぜんぶ消す";

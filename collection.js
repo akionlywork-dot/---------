@@ -22,7 +22,7 @@ const BADGES = [
   { name:"遊びの達人",         desc:"5つの遊びであそんだ",           ok: c => new Set(c.book.map(x => x.m)).size >= 5 },
   { name:"ほしい物ハンター",   desc:"ほしい物を5つ買った",           ok: c => c.wallet.got.length >= 5 },
   { name:"おばあちゃん、ありがとう", desc:"おばあちゃんの所持品が出た（ひみつ）", ok: c => c.book.some(x => grandmaItem(x.t)) },
-  { name:"遠い親戚からの手紙", desc:"遺産相続チャンスが起こった",       ok: c => c.book.some(x => inheritItem(x.t)) },
+  { name:"遠い親戚からの手紙", desc:"遺産相続チャンスが起こった", secret:true, ok: c => c.book.some(x => inheritItem(x.t)) },
   { name:"経済的自立",         desc:"ほしい物の「経済的自立」を買った", ok: c => c.wallet.got.includes("jiritsu") },
 ];
 // 条件に合う記録が、いちばん長く何回つづいたか
@@ -76,16 +76,16 @@ function streak(list, match){
     if (tab === "badge") {
       const got = BADGES.filter(b => b.ok(c)).length;
       html = `<p class="col-sub">称号：${got}/${BADGES.length}</p><ul class="badges">`
-        + BADGES.map(b => b.ok(c) ? `<li><b>${b.name}</b>${b.desc}</li>` : `<li class="no"><b>？？？</b>${b.desc}</li>`).join("") + "</ul>";
+        + BADGES.map(b => b.ok(c) ? `<li><b>${b.name}</b>${b.desc}</li>` : `<li class="no"><b>？？？</b>${b.secret ? "ひみつ" : b.desc}</li>`).join("") + "</ul>";
     }
     if (tab === "grandma") {
-      // ルーレットのひみつ（10万回に1回）。出た資産だけ見える
+      // ルーレットのひみつ。出た資産だけ見える
       const got = GRANDMA.table.filter(x => book.some(r => r.t === x.t));
       html = `<p class="col-sub">おばあちゃんの資産：${got.length}/${GRANDMA.table.length}（ルーレットのひみつ。めったに出ない）</p><div class="zukan-cells">`
-        + GRANDMA.table.map(x => got.includes(x) ? `<span class="cell big">👵${x.name}<br>${manYen(x.t)}</span>` : `<span class="cell no">？？？</span>`).join("") + "</div>";
-      // 遺産相続チャンスで出た遺産（roulette-inherit.js）
+        + GRANDMA.table.map(x => got.includes(x) ? `<span class="cell big"><span class="kin-ic">${kinFace("grandma")}</span>${x.name}<br>${manYen(x.t)}</span>` : `<span class="cell no">？？？</span>`).join("") + "</div>";
+      // 遺産相続チャンスで出た遺産（roulette-inherit.js）。完全にひみつなので、1回でも起こるまでは欄ごと出さない
       const gotI = INHERIT.table.filter(x => book.some(r => r.t === x.t));
-      html += `<p class="col-sub">遠い親戚の遺産：${gotI.length}/${INHERIT.table.length}（遺産相続チャンスで出る）</p><div class="zukan-cells">`
+      if (gotI.length) html += `<p class="col-sub">遠い親戚の遺産：${gotI.length}/${INHERIT.table.length}（遺産相続チャンスで出た）</p><div class="zukan-cells">`
         + INHERIT.table.map(x => gotI.includes(x) ? `<span class="cell big">📜${x.name}<br>${manYen(x.t)}</span>` : `<span class="cell no">？？？</span>`).join("") + "</div>";
     }
     if (tab === "shelf") {

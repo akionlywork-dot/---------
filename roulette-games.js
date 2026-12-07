@@ -348,7 +348,7 @@ function spin(){
   if (!startRound()) return;
   resetGrandmaWheel();               // おばあちゃんの盤になっていたら、ふつうの盤に戻す（roulette-grandma.js）
   stage.classList.remove("jackpot");
-  const grandma = grandmaComes();    // 10万回に1回、おばあちゃんが来る（来るときは100円で止める）
+  const grandma = grandmaComes();    // まれに（prizes.js の GRANDMA.oneIn）、おばあちゃんが来る（来るときは100円で止める）
   const i = grandma ? items.findIndex(x => x.t === "100円") : drawPrize();
   // 隣のマスが「大当たり」（BIG_PRIZE_YEN＝3000円以上）なら、「惜しい」にできる
   const isBig = n => yenOf(items[n]) >= BIG_PRIZE_YEN;
