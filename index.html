@@ -36,9 +36,6 @@
 <h1>お年玉ひろば</h1>
 <p class="catch">君の手でお年玉をつかみ取れ<small id="topOdds"></small></p>
 
-<!-- 新着のお知らせ（解放日とその次の日だけ出る） -->
-<a class="news" id="news" hidden></a>
-
 <!-- 遊びのメニュー（公開する順）。?m= で、どの遊びを開くかを roulette2.html に伝える
      data-id は schedule.js の GAME_LIST の id。まだ解放されていない遊びは home.js がシルエットにする -->
 <nav class="menu">
@@ -56,25 +53,16 @@
   <a data-id="hatsu" href="roulette2.html?m=hatsu"><svg viewBox="0 0 90 90"><circle cx="62" cy="24" r="12" fill="#ff8a5b"/><path d="M6 80 L36 38 Q45 30 54 38 L84 80Z" fill="#7b93c4"/><path d="M30 46 L36 38 Q45 30 54 38 L60 46 Q52 42 45 48 Q38 42 30 46Z" fill="#fff"/><path d="M14 18 q8 -8 16 0 q8 -8 16 0" fill="none"/><ellipse cx="22" cy="66" rx="9" ry="13" fill="#7a3d8f" transform="rotate(-25 22 66)"/><path d="M26 52 l6 -6" stroke-width="4"/></svg>初夢</a>
 </nav>
 
-<!-- 次の解放（シルエットで予告） -->
-<section class="box next" id="next" hidden></section>
-
-<!-- 下のボタン：押すと、下からパネル（data-sheet の id）が出てくる。お年玉帳だけは前からある #ov を開く
-     画面をスクロールしなくても全部に届くように、記録・スタンプ・運勢・遊び方はパネルにしまってある -->
-<nav class="dock">
-  <button data-sheet="sh-record"><i>記</i>記録</button>
-  <button data-sheet="sh-stamps"><i>判</i>スタンプ<em id="stampBadge"></em></button>
-  <button data-sheet="sh-fortune"><i>運</i>運勢<em id="fortuneBadge" hidden>!</em></button>
-  <button data-sheet="sh-howto"><i>？</i>遊び方</button>
-  <button id="book"><i>帳</i>お年玉帳</button>
-</nav>
+<!-- お年玉帳とXでシェア（シェアの文は home.js が作る） -->
+<div class="actions">
+  <button id="book">お年玉帳</button>
+  <a class="share" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a>
+</div>
 <p class="notes">※お金は架空です。本当のお金はもらえません</p>
 
-<!-- パネル（.on のときだけ見える。暗いところか「とじる」で閉じる） -->
-<div class="sheet-ov" id="sh-record"><div class="panel"><section class="box" id="record"></section><div class="row"><button class="close">とじる</button></div></div></div>
-<div class="sheet-ov" id="sh-stamps"><div class="panel"><section class="box" id="stamps"></section><div class="row"><button class="close">とじる</button></div></div></div>
-<div class="sheet-ov" id="sh-fortune"><div class="panel"><section class="box" id="fortune"></section><div class="row"><button class="close">とじる</button></div></div></div>
-<div class="sheet-ov" id="sh-howto"><div class="panel"><section class="box howto">
+<!-- 右上の「？」：押すと遊び方のパネルが下から出る -->
+<button class="help-btn" id="helpBtn" aria-label="遊び方">？</button>
+<div class="sheet-ov" id="help"><div class="panel"><section class="box howto">
   <h2>遊び方</h2>
   <p>遊びをえらんで、ボタンを押すだけ。結果は「あたり表」の確率で決まります（10000円は めったに出ません）。<br>
   もらった金額はお年玉帳に残ります。12/30 まで、2日ごとに新しい遊びが解放されます。元日（1/1）には特別な遊びも！</p>
@@ -83,7 +71,6 @@
 <!-- お年玉帳（ov=暗い幕, sheet=帳面, sum=合計, chart=日ごとのグラフ, list=最近の記録） -->
 <div id="ov"><div id="sheet"><h2>お年玉帳</h2><div id="sum"></div><div id="chart"></div><ul id="list"></ul><div class="row"><button id="clr">ぜんぶ消す</button><button id="cls">とじる</button></div></div></div>
 
-<script src="fortune.js"></script>
 <script src="home.js"></script>
 </body>
 </html>

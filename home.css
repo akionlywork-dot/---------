@@ -1,6 +1,6 @@
 /* home.css：ホーム画面（index.html）の見た目。背景の飾りは bg.css
-   スマホの1画面に収まるように：上から タイトル → メニュー（4列×3段）→ 次の解放 → 下のボタン。
-   記録・スタンプ・運勢・遊び方は、下のボタンで出すパネル（.sheet-ov）の中 */
+   上から タイトル → メニュー（3列×4段）→ お年玉帳とXでシェア。遊び方は右上の「？」で出すパネル（.sheet-ov）
+   ※ .tries .bigs .stampgrid .slip などは、今は使っていない部品（home-extra.js）の見た目。戻すときのために残してある */
    共通の色（--c-outline など）は bg.css の :root にある */
 
 /* ===== 変数：角丸と線（このページだけで使う） ===== */
@@ -16,27 +16,32 @@ body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:c
   font-family:"Yomogi","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;user-select:none;-webkit-user-select:none;
   background:repeating-radial-gradient(circle at 50% 110%,transparent 0 24px,rgba(179,32,42,.07) 24px 26px),linear-gradient(#fbf3e2,#efdfbf)}
 /* タイトル（ふせん風。タップは背景の飾りに通す） */
-h1{margin:max(10px,2dvh) 0 4px;font-size:clamp(22px,6.5vw,30px);font-weight:400;color:var(--c-red);letter-spacing:.08em;text-align:center;
+h1{margin:44px 0 4px;font-size:clamp(24px,7vw,32px);font-weight:400;color:var(--c-red);letter-spacing:.08em;text-align:center;
   pointer-events:none;position:relative;z-index:1;background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 18px}
 svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 
-/* ===== メニュー（12の遊び。4つずつ3段、ゆらゆら揺れる） ===== */
+/* ===== メニュー（12の遊び。3つずつ4段、ゆらゆら揺れる） ===== */
 /* 並びの入れ物はタップを背景に通し、ボタン（a）だけタップできるようにしている */
-.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:max(6px,1.2dvh) 0 4px;width:min(100vw,480px);padding:0 8px;
+.menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;margin:14px 0 8px;width:min(100vw,480px);padding:0 10px;
   position:relative;z-index:1;pointer-events:none}
-.menu a{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:5px 2px;text-decoration:none;text-align:center;color:var(--c-outline);font-size:clamp(11px,3.1vw,13px);line-height:1.2;overflow-wrap:anywhere;
+.menu a{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:8px 4px;text-decoration:none;text-align:center;color:var(--c-outline);font-size:clamp(13px,3.8vw,15px);line-height:1.25;overflow-wrap:anywhere;
   background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);pointer-events:auto;
   animation:wob 3s ease-in-out infinite alternate}
 .menu a:nth-child(3n+2){animation-delay:.6s}
 .menu a:nth-child(3n){animation-delay:1.2s}
 .menu a:active{transform:scale(.92)}
-.menu svg{width:min(15vw,8dvh,64px);height:auto}   /* 画面が低いスマホでは絵を小さくして、1画面に収める */
-@keyframes wob{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.menu svg{width:min(22vw,82px);height:auto}
+@keyframes wob{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 /* まだ解放されていない遊び（home.js が locked をつける）：うすく・揺らさない。次に解放されるものは赤い枠 */
 .menu a.locked{animation:none;background:#ece3d0;color:#3a2a20aa;border-style:dashed;cursor:default}   /* 箱は不透明のまま（背景が透けない）、中身だけうすく */
 .menu a.locked svg{filter:brightness(0);opacity:.55}   /* シルエット（黒いかげ）にして、なにが来るかはお楽しみ */
 .menu a.next{border-color:var(--c-red)}
-.menu a small{font-size:10px;white-space:nowrap}
+.menu a small{font-size:12px;white-space:nowrap}
+/* 解放されたばかりの遊び：右上の角に斜めの「NEW」の帯（home.js が new をつける） */
+.menu a.new::after{content:"NEW";position:absolute;top:12px;right:-30px;width:110px;transform:rotate(45deg);text-align:center;
+  font:700 13px/1.6 sans-serif;letter-spacing:.1em;color:#fff;background:var(--c-red);border-block:2px solid var(--c-gold-light);box-shadow:0 2px 4px #0005;
+  animation:newglow 1.2s ease-in-out infinite alternate}
+@keyframes newglow{to{background:#e4574b;box-shadow:0 0 10px 2px #ffd60a}}
 .menu a.next small{color:var(--c-red);font-weight:700}
 
 /* ===== お年玉帳 ===== */
@@ -61,29 +66,12 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
   background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 16px}
 .catch small{display:block;font-size:14px;color:var(--c-outline)}
 
-/* ===== 新着のお知らせ ===== */
-.news{position:relative;z-index:1;margin-top:6px;display:flex;align-items:center;gap:8px;min-height:var(--tap-min);padding:6px 16px;font-size:15px;
-  color:var(--c-paper);background:var(--c-red);border:var(--line);border-radius:999px;text-decoration:none;animation:newsglow 1.2s ease-in-out infinite alternate}
-.news[hidden]{display:none}
-.news b{background:var(--c-gold-light);color:var(--c-red);border-radius:6px;padding:0 6px;font-size:13px}
-@keyframes newsglow{to{box-shadow:0 0 14px 3px #ffd60a}}
-
 /* ===== 下に並ぶ箱（次の解放・挑戦の記録・スタンプ・運勢・遊び方） ===== */
 .box{position:relative;z-index:1;width:min(92vw,400px);margin:8px 0;background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:10px 14px;text-align:center}
 .box[hidden]{display:none}
 .box h2{margin:0 0 4px;font-size:18px;font-weight:400;color:var(--c-red)}
 .box h2 small{font-size:13px;color:var(--c-outline)}
 .box p{margin:4px 0;font-size:14px;line-height:1.6}
-
-/* 次の解放：左にシルエット、右に「？？？」とあと何日 */
-.next{display:flex;align-items:center;gap:10px;text-align:left;border-color:var(--c-red);padding:4px 12px;margin:4px 0}
-.next .sil{flex:0 0 44px}
-.next .sil svg{width:44px;height:auto;filter:brightness(0);opacity:.75}
-.next h2{font-size:15px;margin:0}
-.next .q{font-size:18px;letter-spacing:.2em;margin:0}
-.next p{margin:0;font-size:13px;line-height:1.4}
-.next > div:last-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
-.next b{color:var(--c-red)}
 
 /* 挑戦の記録 */
 .tries b{font-size:34px;color:var(--c-red);line-height:1.1}
@@ -114,19 +102,18 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 .slip dt{color:var(--c-red)}
 .slip dd{margin:0}
 
+/* ===== お年玉帳とXでシェア（メニューの下に横ならび） ===== */
+.actions{position:relative;z-index:1;display:flex;gap:10px;justify-content:center;margin:6px 0 8px}
+#book{font:inherit;font-size:16px;min-height:var(--tap-min);padding:6px 22px;color:var(--c-outline);background:var(--c-paper);border:var(--line);border-radius:999px;cursor:pointer}
+#book:active,.share:active{transform:scale(.95)}
+
+/* ===== 右上の「？」（遊び方） ===== */
+.help-btn{position:fixed;top:12px;right:12px;z-index:15;width:var(--tap-min);height:var(--tap-min);border-radius:50%;font:inherit;font-size:22px;line-height:1;
+  color:var(--c-red);background:var(--c-paper);border:var(--line);cursor:pointer;box-shadow:0 2px 6px #0003}
+.help-btn:active{transform:scale(.92)}
+
 /* 注意書き */
 .notes{position:relative;z-index:1;margin:0 0 10px;font-size:11px;background:var(--c-paper-80);border-radius:8px;padding:1px 10px}
-
-/* ===== 下のボタン（記録・スタンプ・運勢・遊び方・お年玉帳） ===== */
-.dock{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:min(96vw,460px);margin:6px 0 4px}
-.dock button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:var(--tap-min);padding:5px 0;font:inherit;font-size:clamp(10px,3vw,13px);
-  color:var(--c-outline);background:var(--c-paper);border:var(--line);border-radius:var(--radius-m);cursor:pointer;line-height:1.1;overflow-wrap:anywhere}
-.dock button:active{transform:scale(.94)}
-.dock i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c-red);color:var(--c-paper);font-size:15px}
-/* ボタンの右上の小さな丸（スタンプの数・運勢をまだひいていない「!」） */
-.dock em{position:absolute;top:-6px;right:-2px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--c-gold-light);border:2px solid var(--c-outline);
-  font-style:normal;font-size:12px;line-height:16px;font-weight:700;color:var(--c-red)}
-.dock em:empty,.dock em[hidden]{display:none}
 
 /* ===== パネル（下から出てくる板。.on のときだけ見える） ===== */
 .sheet-ov{position:fixed;inset:0;z-index:20;background:#0008;display:none;align-items:flex-end;justify-content:center}
@@ -138,14 +125,4 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 @keyframes panelup{from{transform:translateY(100%)}}
 
 /* 「動きを減らす」設定の人には、メニューを揺らさない */
-@media (prefers-reduced-motion:reduce){.menu a,.news,.panel{animation:none}}
-
-/* 画面の低いスマホ（iPhone SE など）：次の解放の箱はかくし（メニューのタイルに「あと〇日」が出ている）、上を少しつめる */
-@media (max-height:600px){
-  #next{display:none!important}
-  h1{margin-top:6px;font-size:22px}
-  .catch{font-size:15px}
-  .catch small{font-size:12px}
-  .news{min-height:36px;padding:3px 14px;font-size:13px}
-  .menu{gap:4px}
-}
+@media (prefers-reduced-motion:reduce){.menu a,.menu a.new::after,.panel{animation:none}}
