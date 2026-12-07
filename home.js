@@ -1,6 +1,7 @@
 // ===== home.js：ホーム画面（index.html） =====
-// 上から：キャッチコピーの確率 → 新着 → メニューの鍵とシルエット → 次の解放 → 挑戦の記録とシェア
-//         → 来場スタンプ → 今日の運勢 → お年玉帳
+// 上から：キャッチコピーの確率 → 新着 → メニューの鍵とシルエット → 次の解放 → 下のボタンとパネル
+//         → 挑戦の記録とシェア → 来場スタンプ → 今日の運勢 → お年玉帳
+// スクロールしなくてよいように、記録・スタンプ・運勢・遊び方は「パネル」（下から出る板）にしまってある
 // ※ 先に読み込まれているもの：schedule.js（公開日・スタンプ・シェア）、prizes.js（賞金表・確率・記録を読む）、fortune.js（運勢の文章）
 
 // ============================================================
@@ -63,6 +64,17 @@ if (nextId) {
 }
 
 // ============================================================
+// 下のボタンとパネル（押すと下から出てくる。暗いところ・「とじる」・Escキーで閉じる）
+// ============================================================
+const openSheet = id => $(id).classList.add("on");
+const closeSheets = () => document.querySelectorAll(".sheet-ov.on").forEach(el => el.classList.remove("on"));
+document.querySelectorAll(".dock [data-sheet]").forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
+document.querySelectorAll(".sheet-ov").forEach(el => el.onclick = e => {
+  if (e.target === el || e.target.classList.contains("close")) closeSheets();   // パネルの外（暗いところ）か「とじる」
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeSheets(); $("ov").classList.remove("on"); } });
+
+// ============================================================
 // 挑戦の記録（全部の遊びの合計）と、Xでシェア
 // ============================================================
 function renderRecord(){
@@ -101,6 +113,7 @@ function renderStamps(){
   $("stamps").innerHTML = `<h2>来場スタンプ <small>${firstMonth}月　${count} / ${days.length}</small></h2>
     <ol class="stampgrid">${cells}</ol>
     <p class="title">${title ? `称号：<b>${title.title}</b>` : "まだ称号はありません"}${nextTitle ? `<br><small>あと${nextTitle.count - count}個で「${nextTitle.title}」</small>` : ""}</p>`;
+  $("stampBadge").textContent = count;   // 下のボタンに、たまった数を出す
 }
 renderStamps();
 
@@ -125,7 +138,9 @@ function drawFortune(){
 }
 function renderFortune(justDrawn){
   const f = readFortune();
-  if (!f || f.day !== Release.todayKey()) {   // 今日はまだひいていない
+  const notYet = !f || f.day !== Release.todayKey();
+  $("fortuneBadge").hidden = !notYet;   // まだひいていない日は、下のボタンに「!」
+  if (notYet) {   // 今日はまだひいていない
     $("fortune").innerHTML = `<h2>今日の運勢</h2><p>1日1回、ひけます（お金はもらえません）</p><button class="draw" id="drawFortune">運勢をひく</button>`;
     $("drawFortune").onclick = drawFortune;
     return;
@@ -173,7 +188,6 @@ function renderBook(){
     return `<li>${monthDay(t)} ${pad2(t.getHours())}:${pad2(t.getMinutes())}　${GAME_NAMES[x.m] || ""}　${gm ? `👵${gm.name} ` : ""}${x.t}${x.s ? "　★確定" : ""}</li>`;
   }).join("");
 
-  $("book").textContent = `お年玉帳をひらく（${normal.length}回）`;
   $("clr").textContent = "ぜんぶ消す";
   clearArmed = false;
   $("clr").hidden = !all.length;   // 記録がないときは「ぜんぶ消す」を隠す

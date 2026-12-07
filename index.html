@@ -59,24 +59,26 @@
 <!-- 次の解放（シルエットで予告） -->
 <section class="box next" id="next" hidden></section>
 
-<!-- 挑戦の記録と、Xでシェア -->
-<section class="box" id="record"></section>
+<!-- 下のボタン：押すと、下からパネル（data-sheet の id）が出てくる。お年玉帳だけは前からある #ov を開く
+     画面をスクロールしなくても全部に届くように、記録・スタンプ・運勢・遊び方はパネルにしまってある -->
+<nav class="dock">
+  <button data-sheet="sh-record"><i>記</i>記録</button>
+  <button data-sheet="sh-stamps"><i>判</i>スタンプ<em id="stampBadge"></em></button>
+  <button data-sheet="sh-fortune"><i>運</i>運勢<em id="fortuneBadge" hidden>!</em></button>
+  <button data-sheet="sh-howto"><i>？</i>遊び方</button>
+  <button id="book"><i>帳</i>お年玉帳</button>
+</nav>
+<p class="notes">※お金は架空です。本当のお金はもらえません</p>
 
-<!-- 来場スタンプカード -->
-<section class="box" id="stamps"></section>
-
-<!-- 今日の運勢（1日1回） -->
-<section class="box" id="fortune"></section>
-
-<!-- 遊び方 -->
-<section class="box howto">
+<!-- パネル（.on のときだけ見える。暗いところか「とじる」で閉じる） -->
+<div class="sheet-ov" id="sh-record"><div class="panel"><section class="box" id="record"></section><div class="row"><button class="close">とじる</button></div></div></div>
+<div class="sheet-ov" id="sh-stamps"><div class="panel"><section class="box" id="stamps"></section><div class="row"><button class="close">とじる</button></div></div></div>
+<div class="sheet-ov" id="sh-fortune"><div class="panel"><section class="box" id="fortune"></section><div class="row"><button class="close">とじる</button></div></div></div>
+<div class="sheet-ov" id="sh-howto"><div class="panel"><section class="box howto">
   <h2>遊び方</h2>
   <p>遊びをえらんで、ボタンを押すだけ。結果は「あたり表」の確率で決まります（10000円は めったに出ません）。<br>
   もらった金額はお年玉帳に残ります。12/30 まで、2日ごとに新しい遊びが解放されます。元日（1/1）には特別な遊びも！</p>
-</section>
-
-<button id="book">お年玉帳をひらく</button>
-<p class="notes">※お金は架空です。本当のお金はもらえません</p>
+</section><div class="row"><button class="close">とじる</button></div></div></div>
 
 <!-- お年玉帳（ov=暗い幕, sheet=帳面, sum=合計, chart=日ごとのグラフ, list=最近の記録） -->
 <div id="ov"><div id="sheet"><h2>お年玉帳</h2><div id="sum"></div><div id="chart"></div><ul id="list"></ul><div class="row"><button id="clr">ぜんぶ消す</button><button id="cls">とじる</button></div></div></div>
