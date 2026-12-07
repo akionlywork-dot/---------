@@ -52,6 +52,9 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   bg.css             共通の背景の見た目と、2つのページで使う共通の色（--c-outline など）
 
   ogp.png            Xなどにリンクを貼ったときに出る画像（1200×630）。index.html の og:image で指定
+  sitemap.xml        検索エンジンに知らせるページの一覧（ホームと遊ぶ画面だけ）。下の「検索に出す」を見る
+  robots.txt         検索エンジン向けの案内（サイトマップの場所）。※今の公開のしかたでは読まれない（中に理由を書いた）
+  tools/set-site-url.mjs  公開URLを、HTML・sitemap.xml・robots.txt に書き写す道具（下の「公開URLを変えるとき」）
   tools/ogp-image.html  ogp.png の「もと」。文字を変えたら、中に書いた手順でスクリーンショットを撮り直す
 
   はじめに.txt       このファイル
@@ -103,7 +106,7 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   効果音の大きさ ………… sound.js の SOUNDS の vol（音ごと）と、VOLUME_WOBBLE / PITCH_WOBBLE（毎回のゆらぎ）
   効果音をファイルにする … sounds/ に 名前.mp3 を置く（くわしくは sounds/さがす音の一覧.txt）
   公開URL・キャッチコピー … schedule.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG
-                              ★公開URLは index.html の og:url・og:image（2か所）にも書く（合計3か所）
+                              ★公開URLを変えるときは、下の「公開URLを変えるとき」の手順で（ほかのファイルにも書き写す）
   Xのカード表示 …………… index.html の <head> の og:〜 / twitter:card、画像は ogp.png
   シェアの文 ……………… 遊ぶ画面は roulette-extra.js の shareText、ホームは home.js の updateShare
                               遊ぶ画面：「今年のお年玉は 100円でした（ルーレット・3年目）」＋ひとこと
@@ -263,6 +266,45 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
     結果のひとことなどは、roulette-core.js の award が lastResult に足している（お年玉帳の形は変えていない）
   ・Instagram へ直接投稿するしくみ（instagram-stories:// など）は使わない（アプリ向けで、ウェブからは動かない）
     「直接投稿されます」のような説明も書かない。保存した動画を、本人が Instagram で選ぶ
+
+
+■ 公開URLを変えるとき
+----------------------------------
+  公開URLを書くのは、schedule.js の SITE_URL の1か所だけ（最後は / で終わる形）。
+  ただし HTML の <head>（canonical・og:url・og:image）・sitemap.xml・robots.txt は、JS が動かないところで読まれるので、
+  同じURLを文字で書いておく必要がある。そこで、SITE_URL を書きかえたら、お子図解のフォルダで1回だけ
+      node tools/set-site-url.mjs
+  を動かす（前のURLを探して、新しいURLに置きかえる。何か所変えたかが出る）。そのあとコミットしてプッシュ。
+  ※ GitHub でリポジトリの名前を変えると、公開URLも変わる。前のURLで貼ったリンクは開けなくなる。
+
+
+■ 検索に出す（Google Search Console）
+----------------------------------
+  ページの準備（済み）
+    ・ホーム：title・説明文（description）・見出し（h1）・サイトの説明と遊び方とお金のこと（HTMLの文字）・canonical
+    ・遊ぶ画面：title・説明文・canonical（roulette2.html?m=slot なども、roulette2.html を代表にする）
+    ・検索に出さないページ：test.html・sound-test.html・tools/ogp-image.html に <meta name="robots" content="noindex">
+      （JS ではなく HTML に直接書く。robots.txt で止めると noindex が読まれないので、止めない）
+    ・home.html は index.html へ移るだけのページなので、canonical でホームを代表にしている
+    ・サイトマップ：sitemap.xml（ホームと遊ぶ画面だけ。ロック中の遊びは、遊ぶ画面と同じURLなので入れていない）
+  ※ robots.txt について：GitHub Pages の「ユーザー名.github.io/リポジトリ名/」で公開しているあいだは、
+    検索エンジンは「ユーザー名.github.io/robots.txt」（いちばん上）しか読まないので、このリポジトリの robots.txt は読まれない。
+    そのため、サイトマップは Search Console から直接送る（下の 4）。
+
+  手順（Search Console は https://search.google.com/search-console ）
+    1. 「プロパティを追加」→「URL プレフィックス」をえらび、公開URL（schedule.js の SITE_URL）をそのまま入れる
+       （「ドメイン」のほうは github.io では使えない）
+    2. 所有権の確認：「HTML ファイル」をえらび、google〇〇〇〇.html をダウンロードする
+       → そのファイルを、名前を変えずに、お子図解のフォルダのいちばん上（index.html と同じ場所）に置く
+       → はじめに.txt のファイルの一覧に1行足して、コミットしてプッシュする
+       → 1〜2分待ってから、ブラウザで「公開URL/google〇〇〇〇.html」が開けるか確かめる
+       → Search Console の画面で「確認」を押す
+       ※ 確認が終わっても、このファイルは消さない（消すと、所有権が外れる）
+    3. 「確認しました」と出たら、左のメニューの「URL 検査」→ 上の欄に公開URL（ホーム）を入れる
+       →「インデックス登録をリクエスト」を押す。遊ぶ画面（公開URL/roulette2.html）も同じようにする
+    4. 左のメニューの「サイトマップ」→「新しいサイトマップの追加」に sitemap.xml と入れて「送信」
+    5. 検索に出るまでは、数日〜数週間かかる（必ず出るとは限らない）。Google で「site:公開URL」と調べると、登録されたページがわかる
+    6. 大きく書きかえたとき（title や説明文を変えた など）は、3 の「インデックス登録をリクエスト」をもう一度する
 
 
 ■ 公開したあとの確認（Xのカード表示）
