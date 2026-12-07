@@ -73,12 +73,12 @@ function saveResultImage(){
   g.beginPath(); g.roundRect(150, 400, W - 300, 260, 36); g.fill(); g.stroke();
   text(lastResult.gameName, 40, INK, 465);
   text(lastResult.t, 150, RED, 615, true);
-  // 何回目の挑戦か（確定モードは数えないので、別の書き方）
-  text(lastResult.kakutei ? "★確定モード（回数には数えない）" : `${lastResult.tryNo}回目の挑戦`, 60, INK, 780);
+  // 何年目のお年玉か（お年玉は年に1回なので、1回＝1年と数える。確定モードは数えないので、別の書き方）
+  text(lastResult.kakutei ? "★確定モード（年数には数えない）" : `${lastResult.tryNo}年目のお年玉`, 60, INK, 780);
   // 大当たりの確率と、今までに出た回数
   text(`${odds.t}は ${odds.text}`, 72, RED, 900, true);
-  text(`これまで ${odds.plays}回で、${odds.t}は ${odds.hits}回`, 42, INK, 990);
-  text(`今日は ${today.count}回　合計 ${today.yen}円`, 42, INK, 1060);
+  text(`これまで ${odds.plays}年で、${odds.t}は ${odds.hits}回`, 42, INK, 990);
+  text(`今日は ${today.count}年分　合計 ${today.yen}円`, 42, INK, 1060);
   text("※お金は架空です（本当のお金はもらえません）", 30, INK, 1170);
   text(siteUrl().replace(/^https?:\/\//, ""), 28, INK, 1220);
 

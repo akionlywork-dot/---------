@@ -430,11 +430,11 @@ function saveStats(prize){
   try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
 }
 
-// 下の「回数・合計」の文字を書きかえる
+// 下の「何年分・合計」の文字を書きかえる（お年玉は年に1回なので、1回＝1年と数える。数え方は回数と同じ）
 function updateStatus(){
   $("st").textContent = isKakutei()
     ? `確定モード中（記録は別あつかい）　合計 ${totalYen}円`
-    : `回数 ${playCount}回　合計 ${totalYen}円`;
+    : `${playCount}年分　合計 ${totalYen}円`;
 }
 
 // 結果を出す。prize=賞金表の1行, near=惜しい演出をするか, nearText=惜しいときの一言, again=もう一回のときに呼ぶ関数

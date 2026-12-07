@@ -5,7 +5,7 @@
 //
 // 構成（プレイ映像だけ。ロゴの場面はなし）
 //   0秒〜       ルーレットが回って止まる（実際に回したときの動きの記録 lastSpin を、等倍の速さでそのまま再生。惜しい演出も）
-//   止まったら   止まったマスが光る → 盤の下に結果の札：金額・ひとこと・「〇回目の挑戦」、公開URL・「※お金は架空です」
+//   止まったら   止まったマスが光る → 盤の下に結果の札：金額・ひとこと・「〇年目のお年玉」（お年玉は年に1回なので、1回＝1年と数える）、公開URL・「※お金は架空です」
 //   確定モードの結果は「ネタモード」、テストの結果は「テスト」と小さく入れる
 // 盤と文字は重ならないように、上から「紅白幕 → タイトルの看板 → 針と盤 → 吹き出し／結果の札 → URL」の順に並べる
 // 上下 250px は、Instagram のユーザー名や返信欄が重なるので、文字・大事な絵を置かない（STORY.safeTop / safeBottom）。飾りの絵だけ置く
@@ -287,11 +287,11 @@ function drawStoryResult(g, t, a, data){
   else { g.fillStyle = r.t === "0円" ? STORY_COLOR.gray : STORY_COLOR.red; g.fillRect(cx - w / 2, top, w, 24); }
   g.restore();
   g.beginPath(); g.moveTo(cx - w / 2, top + 24); g.lineTo(cx + w / 2, top + 24); g.lineWidth = 5; g.stroke();
-  // 中身（金額 → ひとこと → 何回目）。ひとことがないときは、金額を少し下げる
+  // 中身（金額 → ひとこと → 何年目）。ひとことがないときは、金額を少し下げる
   const word = r.word || "";
   storyText(g, r.label || r.t, cx, top + (word ? 100 : 120), r.label && r.label.length > 8 ? 84 : 120, r.t === "0円" ? STORY_COLOR.gray : STORY_COLOR.red, { max: w - 70 });
   if (word) storyText(g, word, cx, top + 190, 44, STORY_COLOR.red, { max: w - 70 });
-  storyText(g, r.kakutei ? "★ネタモード（回数には数えない）" : `${r.tryNo}回目の挑戦`, cx, top + 262, 42, STORY_COLOR.ink, { max: w - 70 });
+  storyText(g, r.kakutei ? "★ネタモード（年数には数えない）" : `${r.tryNo}年目のお年玉`, cx, top + 262, 42, STORY_COLOR.ink, { max: w - 70 });
   g.restore();
   // URL と注意書き（札の下、下の 250px より上）
   const q = clamp01((t - a - .5) / .4);
