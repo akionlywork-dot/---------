@@ -223,9 +223,21 @@ function setLuckMode(name){
   if (isKakutei()) { showCutin(); fireworks(3); }           // 斜めの文字は、確定にした最初の1回だけ
   if (navigator.vibrate) navigator.vibrate(60);
 }
+// テストの切り替えの合言葉（schedule.js の Release.setTestMode。この端末のこのブラウザに覚える → ページを開き直して効かせる）
+//   てすと  … テスト（全部の遊びが遊べる・記録は "test-" つきの別の場所）
+//   ほんばん … 日付で決まる段階（先行プレイ／全面公開）に戻す
+const SITE_PASSWORDS = {"てすと": true, "ほんばん": false};
 $("pwok").onclick = () => {
-  const name = PASSWORDS[$("pwin").value.trim()];
+  const word = $("pwin").value.trim();
+  const name = PASSWORDS[word];
   $("pw").hidden = true;
+  if (word in SITE_PASSWORDS) {
+    const test = SITE_PASSWORDS[word];
+    Release.setTestMode(test);
+    showMessage(test ? "テストにします" : "本番の動きに戻します");
+    setTimeout(() => location.reload(), 900);
+    return;
+  }
   if (name) setLuckMode(name);
   else showMessage("あいことばがちがいます");
 };
@@ -248,7 +260,11 @@ setTheme(params.get("th") || "wa");
 if (params.get("m")) setMode(params.get("m"));
 updateShare();   // シェアのリンクと挑戦回数を、最初に1回書いておく
 
+// 公開の段階が変わったら（先行プレイ → 全面公開）、あたり表などを書き直す（札とお知らせは schedule.js が出す）
+Release.onChange(() => { renderPay(); onChange.forEach(fn => fn()); });
+
 // まだ解放されていない遊びのボタンは、シルエット（黒いかげ）と「？？？」にする（押すと「〇/〇 に解放！」と出る）
+// ※ 今の遊ぶ画面には切り替えボタンはない（#seg を外した）。ボタンを戻したときのために残してある
 document.querySelectorAll("[data-m]").forEach(b => {
   if (Release.isOpen(b.dataset.m)) return;
   b.classList.add("locked");

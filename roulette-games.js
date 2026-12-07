@@ -481,6 +481,7 @@ function setCardFront(card, text){
 cards.forEach((card, k) => card.onclick = () => {
   if (busy) return;
   if (cardDone) { resetCards(); return; }
+  if (!canPlayNow()) return;   // 遊ぶ直前の確認（roulette-core.js）
   setBusy(true);
   startAudio();
   $("res").textContent = "";

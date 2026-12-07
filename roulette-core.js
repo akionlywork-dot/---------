@@ -106,8 +106,8 @@ function setTheme(name){
 // 遊びを切り替える（遊んでいる最中や、知らない名前なら何もしない）
 function setMode(name){
   if (busy || !GAMES[name]) return;
-  if (!Release.isOpen(name)) {   // まだ解放されていない遊び（schedule.js）は開かない
-    showMessage(`次の遊びは ${Release.dateText(name)} に解放！`);   // 名前はまだひみつ
+  if (!Release.isOpen(name)) {   // まだ解放されていない遊び（schedule.js）は開かない（URL の ?m= で直接開いても同じ）
+    showMessage(Release.lockMessage(name));   // 例：「次の遊びは 12/12 に解放！」（名前はまだひみつ）
     return;
   }
   mode = name;
@@ -476,9 +476,20 @@ function award(prize, near, nearText, again){
 // ============================================================
 // 遊びの「はじめ」と「おわり」（5つの遊びで同じ流れなので、ここにまとめた）
 // ============================================================
+// 遊ぶ直前の確認：公開の段階が変わっていないか（12/10 0:00 をまたいだ人も、ここで全面公開に切り替わる）と、
+// 今の遊びが遊べるか（schedule.js）を調べる。遊べなければ案内を出し、ルーレットに戻して false
+function canPlayNow(){
+  Release.refresh();
+  if (Release.isOpen(mode)) return true;
+  const message = Release.lockMessage(mode);
+  setMode("wheel");
+  showMessage(message);
+  return false;
+}
+
 // はじめ：遊んでいる最中なら false を返す。そうでなければボタンを止め、音を用意し、前の結果を消して true を返す
 function startRound(){
-  if (busy) return false;
+  if (busy || !canPlayNow()) return false;
   setBusy(true);
   startAudio();
   $("res").textContent = "";
