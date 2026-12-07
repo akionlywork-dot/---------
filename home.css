@@ -1,11 +1,12 @@
 /* home.css：ホーム画面（index.html）の見た目。背景の飾りは bg.css
    上から タイトル → メニュー（3列×4段）→ お年玉帳とXでシェア。遊び方は右上の「？」で出すパネル（.sheet-ov）
-   ※ .tries .bigs .stampgrid .slip などは、今は使っていない部品（home-extra.js）の見た目。戻すときのために残してある */
+   ※ .tries .bigs .stampgrid .slip などは、今は使っていない部品（home-extra.js）の見た目。戻すときのために残してある
    共通の色（--c-outline など）は bg.css の :root にある */
 
 /* ===== 変数：角丸と線（このページだけで使う） ===== */
 :root{
-  --radius-l:18px;                         /* 大きい角丸（タイトル・メニュー・帳面） */
+  --radius-l:18px;                         /* 大きい角丸（タイトル・帳面） */
+  --radius-tile:26px;                      /* メニューのタイルの角丸（大きめ） */
   --radius-m:14px;                         /* 小さいボタン */
   --line:2.5px solid var(--c-outline);     /* ふつうの太さの輪郭線 */
 }
@@ -20,20 +21,16 @@ h1{margin:44px 0 4px;font-size:clamp(24px,7vw,32px);font-weight:400;color:var(--
   pointer-events:none;position:relative;z-index:1;background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 18px}
 svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 
-/* ===== メニュー（12の遊び。3つずつ4段、ゆらゆら揺れる） ===== */
+/* ===== メニュー（12の遊び。3つずつ4段。角を大きく丸め、動かさない） ===== */
 /* 並びの入れ物はタップを背景に通し、ボタン（a）だけタップできるようにしている */
 .menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;margin:14px 0 8px;width:min(100vw,480px);padding:0 10px;
   position:relative;z-index:1;pointer-events:none}
 .menu a{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:8px 4px;text-decoration:none;text-align:center;color:var(--c-outline);font-size:clamp(13px,3.8vw,15px);line-height:1.25;overflow-wrap:anywhere;
-  background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);pointer-events:auto;
-  animation:wob 3s ease-in-out infinite alternate}
-.menu a:nth-child(3n+2){animation-delay:.6s}
-.menu a:nth-child(3n){animation-delay:1.2s}
+  background:var(--c-paper);border:var(--line);border-radius:var(--radius-tile);pointer-events:auto}
 .menu a:active{transform:scale(.92)}
 .menu svg{width:min(22vw,82px);height:auto}
-@keyframes wob{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 /* まだ解放されていない遊び（home.js が locked をつける）：うすく・揺らさない。次に解放されるものは赤い枠 */
-.menu a.locked{animation:none;background:#ece3d0;color:#3a2a20aa;border-style:dashed;cursor:default}   /* 箱は不透明のまま（背景が透けない）、中身だけうすく */
+.menu a.locked{background:#ece3d0;color:#3a2a20aa;border-style:dashed;cursor:default}   /* 箱は不透明のまま（背景が透けない）、中身だけうすく */
 .menu a.locked svg{filter:brightness(0);opacity:.55}   /* シルエット（黒いかげ）にして、なにが来るかはお楽しみ */
 .menu a.next{border-color:var(--c-red)}
 .menu a small{font-size:12px;white-space:nowrap}
@@ -125,4 +122,4 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 @keyframes panelup{from{transform:translateY(100%)}}
 
 /* 「動きを減らす」設定の人には、メニューを揺らさない */
-@media (prefers-reduced-motion:reduce){.menu a,.menu a.new::after,.panel{animation:none}}
+@media (prefers-reduced-motion:reduce){.menu a.new::after,.panel{animation:none}}
