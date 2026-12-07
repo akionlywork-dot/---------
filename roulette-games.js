@@ -47,15 +47,76 @@ const WHEEL_SPIN = {
   nearEdge: .43,      // 惜しいとき、マスの端（隣の大賞ギリギリ）に寄せる量
   nearCreep: 30,      // 惜しいとき、最後にじわじわ進む角度
   nearSplit: .72,     // 惜しいとき、全体の何割の時間で一度ほぼ止まるか
+  windup: 12,         // 回す前に、少し逆にひく角度（勢いをつける動き）
+  windupTime: 320,    // ひく時間（ミリ秒）
+  settle: 1.6,        // 止まったあとに、ゆらっと戻る角度（マスからはみ出さない小ささ）
+  settleTime: 450,    // ゆらっとする時間（ミリ秒）
 };
 const POINTER_ANGLE = 270;   // 針がある向き（上）を、盤の角度で表したもの
 
-// 盤の角度 angle のとき、針が指しているマスの番号
-const sliceAtPointer = angle => Math.floor((((POINTER_ANGLE - angle) % 360) + 360) % 360 / SLICE_ANGLE);
+// 盤の角度 angle のとき、針が指しているマスの番号（count=マスの数）
+const sliceAtPointer = (angle, count = SLICE_COUNT) => Math.floor((((POINTER_ANGLE - angle) % 360) + 360) % 360 / (360 / count));
+
+// 針をはねさせて「カチッ」と鳴らす（鋲に当たったとき）
+function kickPointer(){
+  SE.play("tick");
+  $("ptr").style.transform = "rotate(-20deg)";
+  setTimeout(() => $("ptr").style.transform = "", TIMING.pointerKick);
+}
+
+// 盤を回して、マス i（count マスの盤）で止める。止まったら done() を呼ぶ
+//   near=惜しい演出（隣の大賞側の端ギリギリ）のときは nearSide に -1 か 1、duration=止まるまでの時間
+//   動き：少し逆にひく → 一気に回る → だんだんゆっくり →（惜しいときは、じわじわ）→ ゆらっと止まる
+function spinWheelTo(i, count, {nearSide = 0, duration = TIMING.wheelSpin, turns = WHEEL_SPIN.turns} = {}, done){
+  const slice = 360 / count;
+  let offset = (Math.random() - .5) * slice * WHEEL_SPIN.wobble;      // マスの真ん中から少しずらす
+  if (nearSide) offset = nearSide * slice * WHEEL_SPIN.nearEdge;      // 惜しいときは大賞側の端ギリギリ
+  const target = POINTER_ANGLE - (i + .5) * slice - offset;
+  const back = WHEEL_SPIN.windup;
+  const startAngle = wheelAngle - back;                                // 逆にひいたところから回し始める
+  const current = ((startAngle % 360) + 360) % 360;
+  const distance = (((target - current) % 360) + 360) % 360 + 360 * turns;   // 回す角度の合計
+  const creep = nearSide ? WHEEL_SPIN.nearCreep : 0;
+  const split = nearSide ? WHEEL_SPIN.nearSplit : 1;
+  const before = wheelAngle, t0 = performance.now();
+  const t1 = t0 + WHEEL_SPIN.windupTime, t2 = t1 + duration, t3 = t2 + WHEEL_SPIN.settleTime;
+  let lastSlice = sliceAtPointer(wheelAngle, count);
+  $("win").classList.remove("on");
+  stage.classList.add("spin");
+
+  (function frame(now){
+    if (now < t1) {
+      // 1. 少し逆にひく（ゆっくり）
+      const p = (now - t0) / WHEEL_SPIN.windupTime;
+      wheelAngle = before - back * (1 - Math.pow(1 - p, 2));
+    } else if (now < t2) {
+      // 2. 回る。だんだんゆっくり（ease-out）。惜しいときは2段階
+      const progress = (now - t1) / duration;
+      const ease1 = 1 - Math.pow(1 - Math.min(progress / split, 1), 4);
+      const ease2 = creep && progress >= split ? 1 - Math.pow(1 - (progress - split) / (1 - split), 2) : 0;
+      wheelAngle = startAngle + (distance - creep) * ease1 + creep * ease2;
+    } else if (now < t3) {
+      // 3. 止まったところで、ゆらっとゆれて落ち着く
+      const p = (now - t2) / WHEEL_SPIN.settleTime;
+      wheelAngle = startAngle + distance + WHEEL_SPIN.settle * Math.sin(p * Math.PI * 2) * (1 - p);
+    } else {
+      wheelAngle = startAngle + distance;
+    }
+    wheelCanvas.style.transform = `rotate(${wheelAngle}deg)`;
+    // マスの境目（鋲）を通ったら、針をはねさせる
+    const sliceNow = sliceAtPointer(wheelAngle, count);
+    if (sliceNow !== lastSlice) { lastSlice = sliceNow; kickPointer(); }
+    if (now < t3) { requestAnimationFrame(frame); return; }
+    stage.classList.remove("spin");
+    $("win").classList.add("on");   // 止まったマスを光らせる
+    done();
+  })(t0);
+}
 
 function spin(){
   if (!startRound()) return;
   resetGrandmaWheel();               // おばあちゃんの盤になっていたら、ふつうの盤に戻す（roulette-grandma.js）
+  stage.classList.remove("jackpot");
   const grandma = grandmaComes();    // 10万回に1回、おばあちゃんが来る（来るときは100円で止める）
   const i = grandma ? items.findIndex(x => x.t === "100円") : drawPrize();
   // 隣のマスが「大当たり」（BIG_PRIZE_YEN＝3000円以上）なら、「惜しい」にできる
@@ -64,43 +125,14 @@ function spin(){
   const bigNeighbor = neighbors.length ? pickOne(neighbors) : null;
   const near = !grandma && !isKakutei() && !!bigNeighbor && yenOf(items[i]) < BIG_PRIZE_YEN && Math.random() < NEAR_RATE.wheel;
 
-  // どこで止めるか：マスの真ん中から少しずらす。惜しいときは大賞側の端ギリギリ
-  let offset = (Math.random() - .5) * SLICE_ANGLE * WHEEL_SPIN.wobble;
-  if (near) offset = bigNeighbor[1] * SLICE_ANGLE * WHEEL_SPIN.nearEdge;
-  const target = POINTER_ANGLE - (i + .5) * SLICE_ANGLE - offset;
-  const current = ((wheelAngle % 360) + 360) % 360;
-  const distance = (((target - current) % 360) + 360) % 360 + 360 * WHEEL_SPIN.turns;   // 回す角度の合計
-  const startAngle = wheelAngle;
-  const duration = near ? TIMING.wheelSpinNear : TIMING.wheelSpin;
-  const creep = near ? WHEEL_SPIN.nearCreep : 0;
-  const split = near ? WHEEL_SPIN.nearSplit : 1;
-  const startTime = performance.now();
-  let lastSlice = sliceAtPointer(wheelAngle);
-  stage.classList.add("spin");
-
-  // 1コマごとに盤を少し回す
-  (function frame(now){
-    const progress = Math.min((now - startTime) / duration, 1);   // 0 → 1 に進む
-    // だんだんゆっくりになる動き（ease-out）。惜しいときは2段階
-    const ease1 = 1 - Math.pow(1 - Math.min(progress / split, 1), 4);
-    const ease2 = creep && progress >= split ? 1 - Math.pow(1 - (progress - split) / (1 - split), 2) : 0;
-    wheelAngle = startAngle + (distance - creep) * ease1 + creep * ease2;
-    wheelCanvas.style.transform = `rotate(${wheelAngle}deg)`;
-    // マスが変わったら「カチッ」と鳴らして、針をはねさせる
-    const slice = sliceAtPointer(wheelAngle);
-    if (slice !== lastSlice) {
-      lastSlice = slice;
-      SE.play("tick");
-      $("ptr").style.transform = "rotate(-20deg)";
-      setTimeout(() => $("ptr").style.transform = "", TIMING.pointerKick);
+  spinWheelTo(i, SLICE_COUNT, { nearSide: near ? bigNeighbor[1] : 0, duration: near ? TIMING.wheelSpinNear : TIMING.wheelSpin }, () => {
+    if (grandma) { startGrandma(i); return; }   // 100円のマスが外れて、おばあちゃんの所持品ルーレットへ
+    if (isBig(i)) {                             // 大当たりは電球を全部点滅
+      stage.classList.add("jackpot");
+      setTimeout(() => stage.classList.remove("jackpot"), 4000);
     }
-    if (progress < 1) requestAnimationFrame(frame);
-    else {
-      stage.classList.remove("spin");
-      if (grandma) startGrandma();   // 針が外れて、おばあちゃんの所持品ルーレットへ
-      else finishRound(items[i], near, near ? items[bigNeighbor[0]].t + "の隣！" : "", spin);
-    }
-  })(startTime);
+    finishRound(items[i], near, near ? items[bigNeighbor[0]].t + "の隣！" : "", spin);
+  });
 }
 onClick("go", spin);
 

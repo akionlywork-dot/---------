@@ -27,7 +27,7 @@ const BOOK_MAX = 300;              // お年玉帳に残す記録の数（古い
 
 const WHEEL = {                    // ルーレット盤の絵（キャンバスの中の大きさ）
   size: 600,                       // 盤の縦横（ピクセル）
-  textX: 275,                      // 文字を書く位置（中心からの距離）
+  textX: 262,                      // 文字を書く位置（中心からの距離。外の金の鋲にかからないように）
   fontTop: 44,                     // いちばん上の賞金（10000円）の文字の大きさ
   font: 38,                        // ほかのマスの文字の大きさ
   bulbs: 24,                       // 盤のまわりの電球の数
@@ -129,10 +129,11 @@ const stage = $("stage");
 const wheelCanvas = $("wheel");
 const wheelCtx = wheelCanvas.getContext("2d");
 
-// 盤のまわりに電球を並べる
+// 盤のまわりに電球を並べる（--k=何番目か。回っているあいだ、順番に光が走る）
 for (let k = 0; k < WHEEL.bulbs; k++) {
   const bulb = document.createElement("span");
   bulb.className = "b";
+  bulb.style.setProperty("--k", k);
   bulb.style.transform = `rotate(${k * 360 / WHEEL.bulbs}deg) translateY(calc(var(--r) * -1))`;
   stage.appendChild(bulb);
 }
@@ -149,36 +150,110 @@ function sliceColors(i){
   return i % 2 ? ["#fbf3e2", "#8a1520"] : ["#b3202a", "#fff8ea"];  // 赤と白を交互に
 }
 
-// 盤を描く（テーマを変えたときにも描き直す）
-function drawWheel(){
-  const size = WHEEL.size, center = size / 2;
-  wheelCanvas.width = wheelCanvas.height = size;
+// 色 "#rrggbb" を明るく（amount が +）／暗く（amount が −）する。amount は -1〜1
+function shade(hex, amount){
+  const n = parseInt(hex.slice(1), 16);
+  const mix = c => Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount));
+  return "#" + [n >> 16, n >> 8 & 255, n & 255].map(c => mix(c).toString(16).padStart(2, "0")).join("");
+}
+
+// ============================================================
+// 盤を描く共通の部品（ふつうの盤と、おばあちゃんの盤の両方で使う）
+// ============================================================
+// ctx=描く場所, count=マスの数, look(i)={fill:塗り, text:文字の色, label(ctx):文字を書く関数}
+// opts.only=そのマスだけ描く（外れて飛んでいくかけら用）, opts.hole=そのマスを穴にする, opts.crack=そのマスにひびを入れる
+function paintDisc(ctx, count, look, opts = {}){
+  const size = WHEEL.size, c = size / 2, angle = 360 / count, wa = theme === "wa";
+  const sector = i => { ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, c - 2, toRadian(i * angle), toRadian((i + 1) * angle)); ctx.closePath(); };
+  for (let i = 0; i < count; i++) {
+    if (opts.only !== undefined && opts.only !== i) continue;
+    sector(i);
+    if (opts.hole === i) {
+      // 穴：奥から金色の光がもれてくる
+      const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+      g.addColorStop(0, "#fff6c8"); g.addColorStop(.35, "#ffd24a"); g.addColorStop(1, "#3a1a05");
+      ctx.fillStyle = g;
+      ctx.fill();
+      continue;
+    }
+    // マス：真ん中は明るく、外ほど少し濃く（立体に見える）
+    const {fill, text, label} = look(i);
+    const g = ctx.createRadialGradient(c, c, c * .12, c, c, c);
+    g.addColorStop(0, shade(fill, .28)); g.addColorStop(.7, fill); g.addColorStop(1, shade(fill, -.22));
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = wa ? 5 : 3;
+    ctx.strokeStyle = wa ? "#3a2a20" : "#d9b86c";
+    ctx.stroke();
+    // 文字（マスの真ん中の向きに回して書く）
+    ctx.save();
+    ctx.translate(c, c);
+    ctx.rotate(toRadian((i + .5) * angle));
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = text;
+    label(ctx);
+    ctx.restore();
+    if (opts.crack === i) paintCrack(ctx, i, angle);
+  }
+  if (opts.only !== undefined) return;
+  // 外まわりの金の輪と、マスの境目の金の鋲（針がこれに当たって「カチッ」と鳴る）
+  const gold = ctx.createLinearGradient(0, 0, size, size);
+  gold.addColorStop(0, "#fff0b8"); gold.addColorStop(.45, "#d4a437"); gold.addColorStop(1, "#8a5a12");
+  ctx.beginPath(); ctx.arc(c, c, c - 6, 0, Math.PI * 2); ctx.lineWidth = 9; ctx.strokeStyle = gold; ctx.stroke();
+  ctx.beginPath(); ctx.arc(c, c, c - 1.5, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
+  for (let k = 0; k < count; k++) {
+    const x = c + Math.cos(toRadian(k * angle)) * (c - 22), y = c + Math.sin(toRadian(k * angle)) * (c - 22);
+    const pin = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, 8);
+    pin.addColorStop(0, "#fffbe0"); pin.addColorStop(.5, "#e0b44a"); pin.addColorStop(1, "#7a4e10");
+    ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fillStyle = pin; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
+  }
+  // 真ん中のボタンのまわりの金の輪
+  ctx.beginPath(); ctx.arc(c, c, c * .33, 0, Math.PI * 2); ctx.lineWidth = 7; ctx.strokeStyle = gold; ctx.stroke();
+  ctx.beginPath(); ctx.arc(c, c, c * .33 + 5, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = "#3a2a20"; ctx.stroke();
+}
+
+// マス i にひびを入れる（おばあちゃんの演出で使う）
+function paintCrack(ctx, i, angle){
+  const c = WHEEL.size / 2;
+  const at = (deg, r) => [c + Math.cos(toRadian(deg)) * r, c + Math.sin(toRadian(deg)) * r];
+  const from = i * angle, to = (i + 1) * angle, mid = from + angle / 2;
+  ctx.save();
+  ctx.lineWidth = 4; ctx.strokeStyle = "#1a0f08"; ctx.lineJoin = "round";
+  // マスの両側の線にそって、ぎざぎざの割れ目
+  [from + 1.5, to - 1.5].forEach((edge, side) => {
+    ctx.beginPath();
+    for (let r = c * .34, k = 0; r < c - 8; r += 22, k++) {
+      const [x, y] = at(edge + (k % 2 ? 2.2 : -2.2) * (side ? -1 : 1), r);
+      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  });
+  // 真ん中から外へのびる小さなひび
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  [[0, .4], [-4, .55], [3, .68], [-2, .82]].forEach(([d, r], k) => { const [x, y] = at(mid + d, c * r); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ふつうの盤の、マス i の見た目
+function wheelLook(i){
+  const [fill, text] = sliceColors(i);
   const fontName = theme === "wa"
     ? " 'Yomogi','Hiragino Maru Gothic ProN',sans-serif"
     : " 'Shippori Mincho','Yu Mincho','Hiragino Mincho ProN',serif";
-  items.forEach((prize, i) => {
-    const [fill, textColor] = sliceColors(i);
-    // マス（扇形）を塗る
-    wheelCtx.beginPath();
-    wheelCtx.moveTo(center, center);
-    wheelCtx.arc(center, center, center, toRadian(i * SLICE_ANGLE), toRadian((i + 1) * SLICE_ANGLE));
-    wheelCtx.closePath();
-    wheelCtx.fillStyle = fill;
-    wheelCtx.fill();
-    wheelCtx.lineWidth = theme === "wa" ? 5 : 3;
-    wheelCtx.strokeStyle = theme === "wa" ? "#3a2a20" : "#d9b86c";
-    wheelCtx.stroke();
-    // マスの真ん中の向きに回して、金額を書く
-    wheelCtx.save();
-    wheelCtx.translate(center, center);
-    wheelCtx.rotate(toRadian((i + .5) * SLICE_ANGLE));
-    wheelCtx.textAlign = "right";
-    wheelCtx.textBaseline = "middle";
-    wheelCtx.fillStyle = textColor;
-    wheelCtx.font = `bold ${i === 0 ? WHEEL.fontTop : WHEEL.font}px` + fontName;
-    wheelCtx.fillText(prize.t, WHEEL.textX, 0);
-    wheelCtx.restore();
-  });
+  return { fill, text, label: ctx => {
+    ctx.font = `bold ${i === 0 ? WHEEL.fontTop : WHEEL.font}px` + fontName;
+    ctx.fillText(items[i].t, WHEEL.textX, 0);
+  }};
+}
+
+// 盤を描く（テーマを変えたときにも描き直す）。opts は paintDisc と同じ（穴・ひび）
+function drawWheel(opts = {}){
+  wheelCanvas.width = wheelCanvas.height = WHEEL.size;
+  paintDisc(wheelCtx, SLICE_COUNT, wheelLook, opts);
 }
 document.fonts.ready.then(drawWheel);   // 文字の形（フォント）が届いたら描き直す
 

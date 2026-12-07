@@ -73,20 +73,41 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 #seg button.locked .ic{background:#000;color:#fff8}
 
 /* ===== ① ルーレット ===== */
-/* 盤の大きさ --size：画面の幅の78%、380px、画面の高さの44% のうちいちばん小さいもの。--r は電球を並べる半径 */
-.stage{--size:min(78vw,380px,44dvh);position:relative;width:var(--size);aspect-ratio:1;--r:calc(var(--size)/2 - 7px)}
-.rim{position:absolute;inset:0;border-radius:50%;background:var(--rim);box-shadow:0 14px 40px #000a}
+/* 盤の大きさ --size：画面の幅の78%、380px、画面の高さの44% のうちいちばん小さいもの。--r は電球を並べる半径
+   --half は光らせるマスの半分の角度（ふつうの盤は8マスで 22.5deg。おばあちゃんの盤は10マスで 18deg） */
+.stage{--size:min(78vw,380px,44dvh);position:relative;width:var(--size);aspect-ratio:1;--r:calc(var(--size)/2 - 7px);--half:22.5deg}
+/* 朱塗りの縁：金と墨の細い輪を内側に重ねる */
+.rim{position:absolute;inset:0;border-radius:50%;background:var(--rim);
+  box-shadow:0 14px 40px #000a,inset 0 0 0 3px #3a2a20,inset 0 0 0 6px #e0b44a,inset 0 0 0 8px #3a2a20,inset 0 8px 16px #fff4,inset 0 -8px 16px #0006}
 #wheel{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%;box-shadow:0 0 0 3px #0008,0 0 0 5px var(--gold)}
-/* まわりの電球（回っているあいだ点滅） */
-.b{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:radial-gradient(#fff,var(--c-gold-light));box-shadow:0 0 6px #fff8}
-.stage.spin .b{animation:tw .5s infinite alternate}
-.stage.spin .b:nth-child(even){animation-delay:.25s}
-@keyframes tw{to{opacity:.35}}
-/* 針（三角形） */
-.ptr{position:absolute;left:50%;top:-6px;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:40px solid #c0283a;
-  filter:drop-shadow(0 3px 3px #000a);transform-origin:50% 0;transition:transform .09s;z-index:3}
-/* 真ん中の「回す」ボタン（丸） */
-#go{position:absolute;left:50%;top:50%;width:25%;aspect-ratio:1;margin:-12.5% 0 0 -12.5%;border-radius:50%;padding:0;font-size:clamp(14px,4vw,18px);letter-spacing:.05em;z-index:4}
+/* つや：回らない光の映りこみ（盤がうるし塗りに見える） */
+.gloss{position:absolute;inset:6%;border-radius:50%;pointer-events:none;z-index:2;
+  background:radial-gradient(ellipse 58% 42% at 36% 24%,#ffffff50,transparent 70%),radial-gradient(circle,transparent 60%,#00000030 100%)}
+/* 止まったマス（針の下＝いちばん上）を光らせる。真ん中のボタンのあたりは光らせない */
+.win{position:absolute;inset:6%;border-radius:50%;pointer-events:none;z-index:2;opacity:0;
+  background:conic-gradient(from calc(var(--half) * -1),#fff6c0 0 calc(var(--half) * 2),transparent 0);
+  -webkit-mask:radial-gradient(circle,transparent 31%,#000 32%);mask:radial-gradient(circle,transparent 31%,#000 32%)}
+.win.on{animation:winpulse .45s ease-in-out 7 alternate forwards}
+@keyframes winpulse{from{opacity:.1}to{opacity:.6}}
+/* 穴から光がもれる（おばあちゃんの演出） */
+.win.beam{opacity:1;background:conic-gradient(from calc(var(--half) * -1),#ffe680 0 calc(var(--half) * 2),transparent 0);filter:blur(3px);animation:holeflick .1s infinite alternate}
+@keyframes holeflick{to{opacity:.55}}
+/* まわりの電球：ふだんはゆっくりまたたく。回っているあいだは光が走る。大当たりは全部が点滅 */
+.b{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:radial-gradient(#fff,var(--c-gold-light));box-shadow:0 0 6px #fff8;
+  animation:idle 2.4s ease-in-out infinite alternate;animation-delay:calc(var(--k) * -.2s)}
+@keyframes idle{to{opacity:.55}}
+.stage.spin .b{animation:chase .9s linear infinite;animation-delay:calc(var(--k) * .0375s - .9s)}
+@keyframes chase{0%{opacity:1;box-shadow:0 0 12px 3px #fff6a8}25%,100%{opacity:.3;box-shadow:none}}
+.stage.jackpot .b{animation:flash .16s steps(2) infinite}
+@keyframes flash{to{opacity:.15}}
+/* 針：上の金の軸を中心に、鋲に当たるとはねる（transform は core.js / grandma.js が動かす） */
+.ptr{position:absolute;left:50%;top:-5%;width:12%;margin-left:-6%;transform-origin:50% 25%;transition:transform .09s;z-index:3;filter:drop-shadow(0 3px 3px #000a)}
+.ptr svg{display:block;width:100%;height:auto}
+/* 真ん中の「回す」ボタン（金の輪つきの丸） */
+#go{position:absolute;left:50%;top:50%;width:25%;aspect-ratio:1;margin:-12.5% 0 0 -12.5%;border-radius:50%;padding:0;font-size:clamp(14px,4vw,18px);letter-spacing:.05em;z-index:4;
+  box-shadow:0 0 0 3px #3a2a20,0 6px 14px #0008,inset 0 6px 10px #fff5,inset 0 -6px 10px #0005}
+#go:active:not(:disabled){transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.b,.stage.spin .b,.stage.jackpot .b,.win.on,.win.beam{animation:none}}
 
 /* ===== ② スロット ===== */
 #reels{display:flex;gap:10px;padding:12px;border-radius:var(--radius-l);background:var(--rim);box-shadow:0 10px 30px #0008}
@@ -257,13 +278,17 @@ body[data-theme=wa] #p-dice::after{background-image:url("data:image/svg+xml,%3Cs
 body[data-theme=wa] #p-wheel::after{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20480%27%3E%3Cg%20stroke%3D%27%233a2a20%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%20opacity%3D%270.65%27%3E%3Cpath%20d%3D%27M70%20470%20L-10%20330%20A150%20150%200%200%201%20150%20370%20Z%27%20fill%3D%27%23fff8ea%27%2F%3E%3Cpath%20d%3D%27M70%20470%20L20%20340%20M70%20470%20L70%20328%20M70%20470%20L120%20345%27%20fill%3D%27none%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%2742%27%20cy%3D%27388%27%20r%3D%2716%27%20fill%3D%27%23c4161c%27%20stroke%3D%27none%27%2F%3E%0A%3Cg%20transform%3D%27translate%28400%200%29%20scale%28-1%201%29%27%3E%3Cpath%20d%3D%27M70%20470%20L-10%20330%20A150%20150%200%200%201%20150%20370%20Z%27%20fill%3D%27%23fff8ea%27%2F%3E%3Cpath%20d%3D%27M70%20470%20L20%20340%20M70%20470%20L70%20328%20M70%20470%20L120%20345%27%20fill%3D%27none%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%2742%27%20cy%3D%27388%27%20r%3D%2716%27%20fill%3D%27%23c4161c%27%20stroke%3D%27none%27%2F%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%27M200%2022%20C168%2014%20160%2054%20200%2058%20C240%2054%20232%2014%20200%2022Z%27%20fill%3D%27%23c4161c%27%2F%3E%3Cpath%20d%3D%27M200%2058%20C190%2090%20176%20100%20168%20120%20M200%2058%20C210%2090%20224%20100%20232%20120%27%20fill%3D%27none%27%20stroke%3D%27%23c4161c%27%20stroke-width%3D%275%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
 
 /* ===== おばあちゃんの所持品ルーレット（roulette-grandma.js） ===== */
-/* 針が外れる：くるっと回って落ちる */
-.ptr.slip{transition:transform .9s cubic-bezier(.5,-0.4,.7,1)!important;transform:translateY(46px) rotate(200deg)!important}
+/* 外れて落ちる100円のかけら（盤と同じ位置・大きさに重ねる） */
+.chip{position:absolute;inset:6%;z-index:2;pointer-events:none;transform-origin:50% 20%}
+.chip canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 8px 10px #000a)}
 /* 資産の盤になっているあいだ、盤が金色に光る */
 .stage.grandma{filter:drop-shadow(0 0 14px #ffd60a) drop-shadow(0 0 4px #fff)}
 /* おばあちゃん登場の画面 */
 #grandma{position:fixed;inset:0;z-index:36;display:grid;place-items:center;pointer-events:none;overflow:hidden}
 #grandma .dim{position:absolute;inset:0;background:radial-gradient(circle,#6b3d8fcc,#000e 70%);animation:gdim 3s forwards}
+#grandma .rays{position:absolute;left:50%;top:42%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;opacity:.35;
+  background:repeating-conic-gradient(#ffd60a 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000,transparent 55%);mask:radial-gradient(circle,#000,transparent 55%);animation:rays 6s linear infinite,gdim 3s forwards}
+@keyframes rays{to{rotate:360deg}}
 #grandma .card{position:relative;width:min(94vw,440px);text-align:center;color:#fff8ea;animation:gpop 3s forwards}
 #grandma p{margin:0}
 #grandma .face{font-size:clamp(96px,32vw,160px);line-height:1.1;filter:drop-shadow(0 0 24px #ffd60a)}
@@ -271,4 +296,4 @@ body[data-theme=wa] #p-wheel::after{background-image:url("data:image/svg+xml,%3C
 #grandma .t2{font-size:clamp(20px,6vw,28px);margin-top:6px;background:#b3202a;border:3px solid #ffd60a;border-radius:999px;padding:2px 18px;display:inline-block}
 @keyframes gdim{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
 @keyframes gpop{0%{transform:scale(.2) rotate(-25deg);opacity:0}14%{transform:scale(1.15) rotate(4deg);opacity:1}24%{transform:scale(1) rotate(0)}85%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
-@media (prefers-reduced-motion:reduce){#grandma .card{animation:gdim 3s forwards}}
+@media (prefers-reduced-motion:reduce){#grandma .card,#grandma .rays{animation:gdim 3s forwards}}
