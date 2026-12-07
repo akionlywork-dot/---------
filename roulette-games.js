@@ -197,7 +197,10 @@ function spinWheelTo(i, count, opts = {}, done){
       if (Math.abs(pointer.angle - push) < .3 && Math.abs(pointer.speed) < 5) return;
       requestAnimationFrame(relax);
     })();
-    $("win").classList.add("on");   // 止まったマスを光らせる
+    // 止まったマスを光らせる：光を、止まったマスの真ん中の向きに回して重ねる
+    // （マスの真ん中は盤の角度 final ＋ (i+0.5)マス分。光の絵は上向き＝POINTER_ANGLE なので、その差だけ回す）
+    $("win").style.transform = `rotate(${final + (i + .5) * slice - POINTER_ANGLE}deg)`;
+    $("win").classList.add("on");
     done();
   })(partStart);
 }

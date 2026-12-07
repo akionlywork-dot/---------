@@ -76,28 +76,23 @@ body[data-theme=wa] .dock,body[data-theme=wa] .pill{background:var(--c-paper);bo
 /* 盤の大きさ --size：画面の幅の78%、360px、画面の高さの42% のうちいちばん小さいもの。--r は電球を並べる半径
    --half は光らせるマスの半分の角度（ふつうの盤は8マスで 22.5deg。おばあちゃんの盤は10マスで 18deg） */
 .stage{--size:min(78vw,360px,42dvh);position:relative;width:var(--size);aspect-ratio:1;--r:calc(var(--size)/2 - 7px);--half:22.5deg}
-/* 盤の後ろの丸い照明（平らな円）。ふだんは うすく、回っているあいだと当たりのときだけ少し明るい */
-.lamp{position:absolute;inset:-9%;border-radius:50%;background:#ffe9a8;opacity:0;transition:opacity .4s;pointer-events:none}   /* ふだんは消えていて、回っている間と当たったときだけ点く */
-.stage.spin .lamp,.stage:has(.win.on) .lamp,.stage.jackpot .lamp{opacity:.75}
-.stage.jackpot .lamp{animation:lampflash .3s steps(2) infinite}
-@keyframes lampflash{from{opacity:.95}to{opacity:.5}}
 /* 朱塗りの縁：墨・金・墨の細い輪（平らな線だけ） */
 .rim{position:absolute;inset:0;border-radius:50%;background:var(--rim);border:3px solid #3a2a20;box-shadow:inset 0 0 0 3px #e0b44a,inset 0 0 0 5.5px #3a2a20}
 body[data-theme=wa] .rim{background:var(--c-red)}
 #wheel{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%}
-/* 止まったマス（針の下＝いちばん上）を光らせる（平らな色を重ねて点滅）。真ん中の飾りのあたりは光らせない */
+/* 止まったマスを光らせる（平らな色を重ねて点滅）。盤（#wheel）とまったく同じ位置・大きさに重ね、
+   止まったマスの向きに回す（角度は roulette-games.js の spinWheelTo が入れる）。
+   光るのはマスの中だけ：内側は真ん中の金の輪の外（35%）から、外側は外まわりの金の輪の内側（95.5%）まで */
 .win{position:absolute;inset:6%;border-radius:50%;pointer-events:none;z-index:2;opacity:0;
   background:conic-gradient(from calc(var(--half) * -1),#fff6c0 0 calc(var(--half) * 2),transparent 0);
-  -webkit-mask:radial-gradient(circle,transparent 31%,#000 32%);mask:radial-gradient(circle,transparent 31%,#000 32%)}
+  -webkit-mask:radial-gradient(circle closest-side,transparent 35.5%,#000 36% 95.5%,transparent 96%);mask:radial-gradient(circle closest-side,transparent 35.5%,#000 36% 95.5%,transparent 96%)}
 .win.on{animation:winpulse .45s steps(2) 7 alternate forwards}
 @keyframes winpulse{from{opacity:.1}to{opacity:.55}}
 /* 穴から光がもれる（おばあちゃんの演出） */
 .win.beam{opacity:1;background:conic-gradient(from calc(var(--half) * -1),#ffe680 0 calc(var(--half) * 2),transparent 0);animation:holeflick .12s steps(2) infinite alternate}
 @keyframes holeflick{to{opacity:.55}}
-/* まわりの電球（平らな丸）：ふだんはゆっくりまたたく。回っているあいだは光が走る。大当たりは全部が点滅 */
-.b{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--c-gold-light);border:1.5px solid #3a2a20;
-  animation:idle 2.4s ease-in-out infinite alternate;animation-delay:calc(var(--k) * -.2s)}
-@keyframes idle{to{opacity:.6}}
+/* まわりの電球（平らな丸）：ふだんは点いたまま動かない。回っているあいだは光が走る。大当たりは全部が点滅 */
+.b{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--c-gold-light);border:1.5px solid #3a2a20}
 .stage.spin .b{animation:chase .9s linear infinite;animation-delay:calc(var(--k) * .0375s - .9s)}
 @keyframes chase{0%{background:#fff;opacity:1}25%,100%{background:var(--c-gold-light);opacity:.45}}
 .stage.jackpot .b{animation:flash .16s steps(2) infinite}
@@ -117,7 +112,7 @@ body[data-theme=wa] .rim{background:var(--c-red)}
 .lanterns span::before{top:-4px}
 .lanterns span::after{bottom:-4px}
 .pane:has(.stage.spin) .lanterns span,.pane:has(.stage.jackpot) .lanterns span{background:#e4574b}
-@media (prefers-reduced-motion:reduce){.b,.stage.spin .b,.stage.jackpot .b,.win.on,.win.beam,.lanterns span,.stage.jackpot .lamp{animation:none}}
+@media (prefers-reduced-motion:reduce){.b,.stage.spin .b,.stage.jackpot .b,.win.on,.win.beam,.lanterns span{animation:none}}
 
 /* ===== ② スロット ===== */
 #reels{display:flex;gap:10px;padding:12px;border-radius:var(--radius-l);background:var(--rim);border:3px solid var(--c-outline)}
