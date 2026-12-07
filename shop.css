@@ -80,6 +80,7 @@ body.has-kin{padding-bottom:calc(var(--actbar-space) + 84px)}   /* 列の分だ�
   background:linear-gradient(170deg,#fbc4d0 0 30%,#f6a6b8 30%);color:var(--c-outline);border:2.5px solid var(--c-outline);border-radius:6px}
 .pochi.open i{background:var(--c-paper);color:var(--c-red);animation:pochiopen .35s calc(var(--k) * .12s) both}
 .pochi.big i{background:var(--c-gold-light);color:var(--c-gold-text)}
+#kin.old .pochi i{opacity:.55}   /* 次の回が始まったら、前の回のぽち袋はうすく残す */
 @keyframes pochiopen{0%{transform:rotateY(90deg)}100%{transform:none}}
 
 /* ============================================================
@@ -94,7 +95,8 @@ body.has-auto #actbar .act{width:auto;flex:1;max-width:340px}
 /* ============================================================
    ⑤ 演出スキップ中：CSS の動き（カードのめくり・鏡開きのかけらなど）も一瞬にする
    ============================================================ */
-body.fx-skip .pane *,body.fx-skip .pane{animation-duration:.08s!important;transition-duration:.08s!important}
+/* 提灯などの飾りのゆれ（.lanterns）は速くしない */
+body.fx-skip .pane *:not(.lanterns):not(.lanterns *){animation-duration:.08s!important;transition-duration:.08s!important}
 
 /* ============================================================
    ⑥ ホームのコレクション（collection.js）

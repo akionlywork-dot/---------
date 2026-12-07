@@ -133,7 +133,7 @@ document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => setMode(b.d
 //   下の操作バーのボタンに data-busy があれば、動いている間はその文字（「回転中…」など）に変える
 function setBusy(on){
   busy = on;
-  if (on) Shop.clearPochi();   // 新しい回が始まったら、前の回のぽち袋（親戚の列）を閉じる（shop.js）
+  if (on) Shop.roundStart();   // 新しい回が始まった：前の回のぽち袋をうすくする・「ふつうの速さ」をもとに戻す（shop.js）
   document.querySelectorAll(".btn").forEach(b => {
     b.disabled = on;
     if (!b.dataset.busy) return;
@@ -359,8 +359,16 @@ function particleLoop(){
 // 共通：抽選と結果表示
 // ============================================================
 
-// 賞金表 table から1つ選ぶ（戻り値は何番目か）
-function drawPrize(table = items){
+// 賞金表 table から1つ選ぶ（戻り値は何番目か）。extra=true は親戚のぽち袋（本命ではない分）
+//   ・オート回し中は「もう一回」を出さない（出たら、その場で引き直す。「もう一回」はもともと引き直しなので、確率は変わらない）
+//   ・本命が 1000円以上のときは、その回だけ高速・スキップを解除して、ふつうの速さで見せる（shop.js の Shop.normalOnce）
+function drawPrize(table = items, extra = false){
+  let i = drawOnce(table);
+  if (!isKakutei() && Shop.autoOn()) while (table[i].t === "もう一回") i = drawOnce(table);
+  if (!extra && yenOf(table[i]) >= SHOP.normalFromYen) Shop.normalOnce();
+  return i;
+}
+function drawOnce(table){
   if (isKakutei()) return table.indexOf(topPrize(table));   // 確定：いちばん大きい賞金を必ず出す
   const p = chances(table, luckMode);   // 今のモード（ふつう／ちょいあま）の確率
   // 0〜1 の数をランダムに1つ決めて、それがどの賞金の範囲に入るかを調べる
@@ -457,7 +465,7 @@ function award(prize, near, nearText, again){
   const table = GAMES[mode].table, extras = [];
   for (let k = 1; k < (isKakutei() ? 1 : Shop.draws(mode)); k++) {
     let x;
-    do { x = table[drawPrize(table)]; } while (x.t === "もう一回");
+    do { x = table[drawPrize(table, true)]; } while (x.t === "もう一回");
     extras.push(x);
   }
   const all = [...extras, prize], multi = all.length > 1;
@@ -497,7 +505,7 @@ function award(prize, near, nearText, again){
   lastResult.spin = mode === "wheel" && typeof lastSpin !== "undefined" ? lastSpin : null;
   $("save").hidden = false;
   onChange.forEach(fn => fn());   // 挑戦回数・シェアのボタンなどを書きかえる
-  Shop.onAward();                 // オート回しが回数を数える（shop.js）
+  Shop.onAward(all);              // オート回しが回数を数える。1000円以上なら少し長く止まって見せる（shop.js）
   return false;
 }
 

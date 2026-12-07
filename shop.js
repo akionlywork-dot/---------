@@ -47,7 +47,10 @@ const SHOP = {
   skipRate: .08,                  // 演出スキップ：時間をこの倍に（結果が一瞬で出る）
   skipTease: .2,                  // 演出スキップでも、惜しい演出はこの倍（ちらっと見える）
   autoMax: 10,                    // オート回し：1回押すと、最大この回数まで続けて遊ぶ
-  autoGap: 900,                   // オート回し：結果が出てから、次を始めるまで（ミリ秒）
+  autoGap: 900,                   // オート回し：結果が出てから、次を始めるまで（ミリ秒。速さの倍率をかける）
+  autoKinGap: 1500,               // オート回し：親戚がいるときは、ぽち袋の金額が見えるように、最低これだけ待つ
+  autoWinGap: 3000,               // オート回し：1000円以上が出たら、お祝いが見えるように、これだけ待つ
+  normalFromYen: 1000,            // 本命がこの金額以上の回は、高速・スキップを一度解除して、ふつうの速さで見せる
   kin: [                          // 親戚（この順に増える）。絵は下の KIN_FACE
     { id:"grandma", name:"おばあちゃん" }, { id:"grandpa", name:"おじいちゃん" },
     { id:"aunt",    name:"おばさん" },     { id:"uncle",   name:"おじさん" },
@@ -110,7 +113,9 @@ const Shop = (() => {
   const has = what => !!w[what];
   const skipOn = game => !!own(game, "skip") && w.skipOn[game] !== 0;   // 買ったら、はじめはオン
   const draws = game => 1 + Math.min(own(game, "kin"), SHOP.kin.length);
+  let normal = false;   // true の間（1000円以上が出た回）は、高速・スキップを解除する
   function rate(game, tease = false){
+    if (normal) return 1;
     if (skipOn(game)) return tease ? SHOP.skipTease : SHOP.skipRate;
     const r = SHOP.speedRate[own(game, "speed")] || 1;
     return tease ? Math.max(r, SHOP.teaseMin) : r;
@@ -221,8 +226,12 @@ const Shop = (() => {
     },
   };
 
-  return { yen, own, has, draws, rate, skipOn, add, isEarlyOpen, list, buy, setSkip, setWish, goal, reload,
+  // 1000円以上が出た回：その回だけ、ふつうの速さにする（roulette-core.js の drawPrize が呼ぶ）。次の回の始まりでもとに戻る
+  const normalOnce = () => { normal = true; api.fx(); };
+  const roundStart = () => { normal = false; api.fx(); api.dimPochi(); };
+  const api = { yen, own, has, draws, rate, skipOn, add, normalOnce, roundStart, fx(){}, dimPochi(){}, autoOn: () => false, isEarlyOpen, list, buy, setSkip, setWish, goal, reload,
            onChange: fn => listeners.push(fn), state: () => w, test };
+  return api;
 })();
 // 「先に解放」した遊びは、日付の前でも開く（schedule.js の Release.isOpen が、この関数を見る）
 Release.setExtraOpen(Shop.isEarlyOpen);
@@ -326,8 +335,10 @@ if (document.getElementById("shopbtn")) document.addEventListener("DOMContentLoa
     strip.innerHTML = people.map((p, k) => bag(shown && shown[k], k, `<span class="kin-face" title="${p.name}">${kinFace(p.id)}</span>`)).join("")
       + bag(shown && shown[n], n, `<span class="kin-face me">${(Release.find(mode) || {}).ic || "福"}</span>`);
   }
-  Shop.showPochi = list => { shown = list.length > 1 ? list : null; renderKin(); };
-  Shop.clearPochi = () => { if (shown) { shown = null; renderKin(); } };
+  Shop.showPochi = list => { shown = list.length > 1 ? list : null; strip.classList.remove("old"); renderKin(); };
+  Shop.clearPochi = () => { strip.classList.remove("old"); if (shown) { shown = null; renderKin(); } };
+  // 次の回が始まったら、前の回のぽち袋は消さずに、うすく残す（オートで速く回しても、金額が読めるように）
+  Shop.dimPochi = () => { if (shown) strip.classList.add("old"); };
 
   // ── オート回し（買った遊びだけ。操作バーの右に「オート」ボタン） ──
   // 遊びごとの「次の一手」（人がボタンを押すのと同じことをする）
@@ -365,24 +376,33 @@ if (document.getElementById("shopbtn")) document.addEventListener("DOMContentLoa
   }
   function startAuto(){
     if (auto) { stopAuto(); return; }
-    auto = { count: 0, last: 0, game: mode };
+    auto = { count: 0, last: 0, gap: 0, game: mode };
     auto.timer = setInterval(() => {
       // 画面が見えていないとき（タブが裏のとき）・遊びが変わったとき・決めた回数になったら止める
       if (document.hidden || mode !== auto.game || auto.count >= SHOP.autoMax) { stopAuto(); return; }
-      if (Date.now() - auto.last < SHOP.autoGap * Shop.rate(mode)) return;
+      if (Date.now() - auto.last < auto.gap) return;
       AUTO_STEP[mode]();
     }, 250);
     renderAuto();
   }
   autoBtn.onclick = startAuto;
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopAuto(); });
-  Shop.onAward = () => {
-    if (auto) { auto.count++; auto.last = Date.now(); renderAuto(); if (auto.count >= SHOP.autoMax) setTimeout(stopAuto, 0); }
+  Shop.onAward = (list = []) => {
+    if (!auto) return;
+    auto.count++;
+    auto.last = Date.now();
+    // 次を始めるまでの待ち：ふつうは速さに合わせて短く。親戚がいるときは金額が読めるだけ、1000円以上はお祝いが見えるだけ待つ
+    auto.gap = Math.max(SHOP.autoGap * Shop.rate(mode), list.length > 1 ? SHOP.autoKinGap : 0,
+      list.some(x => yenOf(x) >= SHOP.normalFromYen) ? SHOP.autoWinGap : 0);
+    renderAuto();
+    if (auto.count >= SHOP.autoMax) setTimeout(stopAuto, 0);
   };
+  Shop.autoOn = () => !!auto;
   Shop.stopAuto = stopAuto;
 
   // 演出スキップ中は、CSS の動き（カードのめくりなど）も速くする（shop.css の body.fx-skip）
-  const renderFx = () => document.body.classList.toggle("fx-skip", Shop.skipOn(mode));
+  const renderFx = () => document.body.classList.toggle("fx-skip", Shop.rate(mode) <= SHOP.skipRate);
+  Shop.fx = renderFx;   // 1000円以上の回で、ふつうの速さに戻すとき・次の回で戻すときにも呼ぶ
 
   Shop.onChange(() => { render(); renderFx(); });
   onChange.push(() => { if (!busy) Shop.clearPochi(); render(); renderFx(); });   // 遊びを変えたとき・結果が出たとき（roulette-core.js）
