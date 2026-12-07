@@ -103,6 +103,8 @@ function renderBook(){
   $("sum").innerHTML = all.length
     ? `全${normal.length}年分　合計 <b>${sum}円</b>${sureCount ? `<br><small>★確定モードの${sureCount}年分は、合計に入れていません</small>` : ""}`
     : "まだ記録がありません。遊ぶとここに残ります。";
+  // 先行プレイ中は、記録が全面公開の日に消えることを小さく書いておく
+  if (Release.phase() === "early") $("sum").innerHTML += `<br><small class="early-note">先行プレイの記録は、${Release.launchText}に消えます</small>`;
   // 日ごとの棒グラフ（棒は最低 2% の長さ）
   $("chart").innerHTML = days.map(k =>
     `<div class="bar"><span>${k}</span><i style="width:${Math.max(perDay[k].s / maxYen * 100, 2)}%"></i><em>${perDay[k].s}円（${perDay[k].n}年分）</em></div>`).join("");

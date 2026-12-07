@@ -158,6 +158,45 @@ function readStats(){
   return stats;
 }
 
+// ============================================================
+// 先行プレイの記録のリセット（全面公開のあとの最初の起動で、1回だけ）
+// ============================================================
+// お年玉帳から、日時 d が LAUNCH_AT（12/10 0:00 日本時間）より前の記録を消す。12/10 以降の記録は残す。
+// 挑戦の記録（STATS_KEY）は消して、残ったお年玉帳から数え直させる（readStats が作り直す）。
+// 1回やったら EARLY_CLEARED_KEY に印を残し、2回目からは何もしない。テストモードでは何もしない（テスト用のキーは触らない）。
+// 記録の形 {d,t,m,s} はそのまま。戻り値は消した数（0 なら何も消していない）
+const EARLY_CLEARED_KEY = Release.saveKey("otoshidama-early-cleared");
+const EARLY_CLEARED_TEXT = "先行プレイの記録は、全面公開にあわせてリセットしました";
+function clearEarlyRecords(){
+  if (Release.phase() !== "full") return 0;
+  try {
+    if (localStorage.getItem(EARLY_CLEARED_KEY)) return 0;
+    const raw = localStorage.getItem(BOOK_KEY);
+    let removed = 0;
+    if (raw) {
+      const book = JSON.parse(raw);
+      const launch = Release.launchAt.getTime();
+      const keep = book.filter(x => !(x.d < launch));   // 12/10 0:00 より前だけ消す
+      removed = book.length - keep.length;
+      if (removed) {
+        localStorage.setItem(BOOK_KEY, JSON.stringify(keep));
+        localStorage.removeItem(STATS_KEY);
+      }
+    }
+    localStorage.setItem(EARLY_CLEARED_KEY, "1");   // 消すものがなくても印は残す（もう調べない）
+    return removed;
+  } catch (e) { return 0; }   // 読めない・書けないときは何もしない（印も残さないので、次の起動でもう一度ためす）
+}
+// リセットして、何か消したときだけ「リセットしました」と一度出す。消したら true
+// （ほかのお知らせ「先行プレイは終了しました…」が出ているときは、それが消えてから出す）
+function announceEarlyClear(){
+  if (!clearEarlyRecords()) return false;
+  const say = () => setTimeout(() => Release.notice(EARLY_CLEARED_TEXT), document.querySelector(".phase-notice") ? 4600 : 0);
+  if (document.body) say(); else document.addEventListener("DOMContentLoaded", say);
+  return true;
+}
+announceEarlyClear();
+
 // stats に1回分を足す（game=遊びのid, t=金額の文字）
 function countPlay(stats, game, t){
   const s = stats[game] = stats[game] || {plays:0, hits:{}};

@@ -257,6 +257,7 @@ function restoreStats(){
   playCount = book.length;
   totalYen = book.reduce((sum, x) => sum + yenOf(x), 0);
   if (playCount) updateStatus();
+  else if (!isKakutei()) $("st").textContent = "";   // 記録がなくなったとき（先行プレイの記録のリセット）は空に戻す
 }
 restoreStats();
 const params = new URLSearchParams(location.search);   // ホーム（index.html）から ?m=wheel などで来る
@@ -265,7 +266,8 @@ if (params.get("m")) setMode(params.get("m"));
 updateShare();   // シェアのリンクと挑戦回数を、最初に1回書いておく
 
 // 公開の段階が変わったら（先行プレイ → 全面公開）、あたり表などを書き直す（札とお知らせは schedule.js が出す）
-Release.onChange(() => { renderPay(); onChange.forEach(fn => fn()); });
+// 開いたまま 12/10 0:00 をまたいだときは、ここで先行プレイの記録をリセットして、回数・合計を数え直す
+Release.onChange(() => { if (announceEarlyClear()) restoreStats(); renderPay(); onChange.forEach(fn => fn()); });
 
 // まだ解放されていない遊びのボタンは、シルエット（黒いかげ）と「？？？」にする（押すと「〇/〇 に解放！」と出る）
 // ※ 今の遊ぶ画面には切り替えボタンはない（#seg を外した）。ボタンを戻したときのために残してある
