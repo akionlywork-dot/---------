@@ -61,7 +61,7 @@ const GAME_LIST = [
   { id: "wheel",  name: "ルーレット",   ic: "福", open: null,         ready: true  },   // 12/10 サイト公開
   { id: "slot",   name: "スロット",     ic: "籤", open: "2026-12-12", ready: true  },
   { id: "kuji",   name: "おみくじ",     ic: "吉", open: "2026-12-14", ready: true  },
-  { id: "kagami", name: "鏡開き",       ic: "鏡", open: "2026-12-16", ready: false },
+  { id: "kagami", name: "鏡開き",       ic: "鏡", open: "2026-12-16", ready: true  },
   { id: "gara",   name: "ガラポン",     ic: "玉", open: "2026-12-18", ready: true  },
   { id: "mochi",  name: "餅つき",       ic: "餅", open: "2026-12-20", ready: false },
   { id: "card",   name: "カード",       ic: "袋", open: "2026-12-22", ready: true  },
