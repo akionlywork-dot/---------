@@ -195,6 +195,58 @@ transform-origin:50% 25%;z-index:3}
 @keyframes dhop{0%,30%{transform:none}55%{transform:translateY(-34px) rotate(200deg)}80%{transform:translateY(0) rotate(360deg)}90%{transform:translateY(-6px) rotate(360deg)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.reel.slip,.card.brag,.ball.back,.d.tip,.d.hop{animation:none}}
 
+/* ===== ⑦ 鏡開き（三方の上の鏡餅 → 木づちで割る → 5つのかけら。絵は roulette2.html の #p-kagami） =====
+   .hit=木づちをふる / .broken=割れて、かけらが散らばる / .gold=大当たりで、みかんが金色 */
+.kagami{position:relative;width:min(76vw,290px,40dvh);aspect-ratio:1;overflow-x:clip}   /* 横は切る（木づちのふりで、ページが横に広がらないように） */
+.kagami svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.kg-stand,.kg-whole{stroke:var(--c-outline);stroke-width:3;stroke-linejoin:round}
+.kg-whole ellipse,.kg-crack{transition:opacity .15s}
+.kg-crack{opacity:0}
+.kagami.hit .kg-crack{opacity:1;transition-delay:.45s}   /* 当たった瞬間に、ひびが入る */
+.kagami.broken .kg-whole ellipse,.kagami.broken .kg-crack{opacity:0}
+/* みかん：割れたら三方の右はしへころがる。大当たりなら金色 */
+.kg-mikan{transform-box:fill-box;transform-origin:center;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.kg-mikan circle{transition:fill .4s}
+.kagami.broken .kg-mikan{transform:translate(66px,74px) rotate(40deg)}
+.kagami.gold .kg-mikan circle{fill:#f4c542}
+/* 木づち：右上で待っていて、「たたく」で ふり下ろす（持つところが回る中心）
+   ※ 画面の右からはみ出すと、スマホでページ全体が横に広がって下の操作バーが見えなくなるので、舞台の中におさめる */
+.kagami .kg-mallet{inset:-6% 4% auto auto;width:42%;height:42%;transform-origin:50% 96%;transform:rotate(28deg);pointer-events:none}
+.kagami.hit .kg-mallet{animation:kgswing .9s cubic-bezier(.5,0,.3,1)}
+.kagami.broken .kg-mallet{opacity:0;transition:opacity .3s .4s}   /* 割れたら木づちは消える（かけらにかぶらないように） */
+@keyframes kgswing{0%{transform:rotate(28deg)}35%{transform:rotate(46deg)}58%{transform:rotate(-42deg)}70%{transform:rotate(-34deg)}100%{transform:rotate(28deg)}}
+.kagami.hit:not(.broken) .kg-whole{animation:kgshake .2s .5s}
+@keyframes kgshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* かけら（5つ）：割れる前は真ん中に小さくかくれていて、割れると それぞれの場所へ散らばる。--x/--y=場所, --r=かたむき */
+.kg-piece{position:absolute;left:50%;top:58%;width:27%;aspect-ratio:1/1.02;padding:0;border:0;background:none;font:inherit;cursor:pointer;
+  transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none;
+  transition:left .55s cubic-bezier(.2,1.3,.4,1),top .55s cubic-bezier(.2,1.3,.4,1),transform .55s cubic-bezier(.2,1.3,.4,1),opacity .2s;perspective:600px}
+.kg-piece:nth-child(1){--x:18%;--y:38%;--r:-10deg}
+.kg-piece:nth-child(2){--x:50%;--y:31%;--r:6deg}
+.kg-piece:nth-child(3){--x:82%;--y:38%;--r:12deg}
+.kg-piece:nth-child(4){--x:30%;--y:64%;--r:8deg}
+.kg-piece:nth-child(5){--x:58%;--y:64%;--r:-7deg}
+.kagami.broken .kg-piece{left:var(--x);top:var(--y);transform:translate(-50%,-50%) rotate(var(--r));opacity:1;pointer-events:auto}
+.kagami.broken .kg-piece:not(.flip):hover .kg-back{background:#fff}
+.kg-piece .in{position:relative;display:block;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}
+.kg-piece.flip .in{transform:rotateY(180deg)}
+.kg-back,.kg-front{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border:var(--line-thick);border-radius:46% 58% 40% 55% / 55% 42% 60% 45%}   /* 割れたお餅のような、いびつな形 */
+.kg-piece:nth-child(2n) .kg-back,.kg-piece:nth-child(2n) .kg-front{border-radius:58% 40% 55% 46% / 42% 60% 45% 55%}
+/* お餅の面：白に、ひびの線 */
+.kg-back{background:#fffdf6 linear-gradient(115deg,transparent 46%,var(--c-outline) 46% 50%,transparent 50%) no-repeat center/60% 60%}
+.kg-front{transform:rotateY(180deg);background:var(--c-paper);color:var(--c-red);font-size:clamp(14px,4.2vw,18px);white-space:nowrap}
+.kg-front.gold{background:var(--c-gold-light);color:var(--c-gold-text)}   /* 大当たりのかけら */
+.kg-front.long{font-size:clamp(12px,3.4vw,15px);letter-spacing:-.04em}   /* 「10000円」など長い金額は小さく（かけらからはみ出さないように） */
+.kg-piece.picked{z-index:2}
+.kg-piece.picked .kg-front{border-width:4px}
+/* 惜しい演出 next：となりの大当たりのかけらが「ここでした♪」とぴょんぴょんはしゃぐ */
+.kg-piece.brag{z-index:3;animation:kgbrag .5s ease-in-out 4 alternate}
+.kg-piece.brag::after{content:"ここでした♪";position:absolute;left:50%;top:-26px;transform:translateX(-50%);white-space:nowrap;font-size:13px;
+  padding:1px 8px;background:var(--c-paper);color:var(--c-red);border:2px solid var(--c-outline);border-radius:10px}
+@keyframes kgbrag{from{translate:0 0}to{translate:0 -8px}}
+@media (prefers-reduced-motion:reduce){.kagami.hit .kg-mallet,.kagami.hit:not(.broken) .kg-whole,.kg-piece.brag{animation:none}}
+
 /* ===== 回数・あたり表・保存（結果の札 #res は game-ui.css） ===== */
 .nowrap{white-space:nowrap}   /* 金額の途中で改行しない */
 #st{font-size:15px}

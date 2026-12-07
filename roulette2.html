@@ -74,6 +74,34 @@
 <section class="pane" id="p-dice" hidden>
   <div id="bowl"><div class="d"></div><div class="d"></div><div class="d"></div></div>
 </section>
+<!-- 鏡開き：木づちでたたくと、鏡餅が5つのかけらに割れる。1つえらんでめくると金額（動きは roulette-games.js の ⑦、見た目は roulette.css）
+     kg-whole=割れる前の鏡餅と三方, kg-mikan=上のみかん（大当たりで金色）, kg-pieces=かけら（.in が裏返る。.kg-back=お餅の面, .kg-front=金額）, kg-mallet=木づち -->
+<section class="pane" id="p-kagami" hidden>
+  <div class="kagami" id="kagami">
+    <svg class="kg-stand" viewBox="0 0 200 200" aria-hidden="true">
+      <path d="M40 168 H160 L150 196 H50Z" fill="#c98a4b"/><rect x="74" y="172" width="52" height="18" rx="4" fill="#8a5a2b"/>
+      <path d="M26 150 H174 L166 170 H34Z" fill="#e0b070"/>
+      <path d="M100 118 L150 150 L100 166 L50 150Z" fill="#fff8ea"/><path d="M100 118 L150 150 L100 166 L50 150Z" fill="none" stroke="#c4161c" stroke-width="4"/>
+    </svg>
+    <svg class="kg-whole" viewBox="0 0 200 200" aria-hidden="true">
+      <ellipse cx="100" cy="132" rx="64" ry="24" fill="#fffdf6"/>
+      <ellipse cx="100" cy="104" rx="48" ry="20" fill="#fffdf6"/>
+      <path class="kg-crack" d="M100 86 L94 98 L104 106 L96 118 L106 130 L98 146" fill="none" stroke-width="3"/>
+      <g class="kg-mikan"><circle cx="100" cy="74" r="17" fill="#f08a24"/><path d="M100 57 q10 -10 20 -4 q-8 8 -20 4Z" fill="#6aa56b"/></g>
+    </svg>
+    <div class="kg-pieces">
+      <button class="kg-piece" aria-label="かけら 1"><span class="in"><span class="kg-back"></span><span class="kg-front"></span></span></button>
+      <button class="kg-piece" aria-label="かけら 2"><span class="in"><span class="kg-back"></span><span class="kg-front"></span></span></button>
+      <button class="kg-piece" aria-label="かけら 3"><span class="in"><span class="kg-back"></span><span class="kg-front"></span></span></button>
+      <button class="kg-piece" aria-label="かけら 4"><span class="in"><span class="kg-back"></span><span class="kg-front"></span></span></button>
+      <button class="kg-piece" aria-label="かけら 5"><span class="in"><span class="kg-back"></span><span class="kg-front"></span></span></button>
+    </div>
+    <svg class="kg-mallet" viewBox="0 0 120 120" aria-hidden="true">
+      <rect x="54" y="40" width="12" height="76" rx="5" fill="#c98a4b"/>
+      <rect x="22" y="10" width="76" height="40" rx="12" fill="#8a5a2b"/><path d="M34 10 V50 M86 10 V50" fill="none" stroke-width="3"/>
+    </svg>
+  </div>
+</section>
 
 <!-- 結果の札（どの遊びも、舞台のすぐ下のここに出る。見た目は game-ui.css の #res） -->
 <div id="res" aria-live="polite"></div>
@@ -91,6 +119,8 @@
   <div class="act" data-for="gara"><button class="btn act-main" id="garago" data-busy="回転中…">回す</button></div>
   <div class="act" data-for="kuji"><button class="btn act-main" id="kujigo" data-busy="ふっています…">ふる</button></div>
   <div class="act" data-for="dice"><button class="btn act-main" id="dicego" data-busy="ふっています…">ふる</button></div>
+  <!-- 鏡開き：「たたく」→ 割れたら、かけらをえらぶ間はヒント（kghint）を出す -->
+  <div class="act" data-for="kagami"><button class="btn act-main" id="kagamigo" data-busy="たたいています…">たたく</button><span class="kg-hint" id="kghint" hidden>かけらを1つえらんでください</span></div>
 </div>
 
 <!-- 回数と合計(st)・シェアと画像で保存・注意書き・あたり表(pay)・合言葉の入力欄(pw)・紙吹雪(cf) -->

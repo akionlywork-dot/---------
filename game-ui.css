@@ -27,7 +27,8 @@ body{padding-bottom:calc(var(--actbar-space) + 16px)}
   padding:10px 14px calc(20px + env(safe-area-inset-bottom));background:var(--c-paper);border-top:3px solid var(--c-outline)}
 .act{display:none;width:min(100%,420px);gap:8px;align-items:center;justify-content:center}
 body[data-mode=wheel] .act[data-for=wheel],body[data-mode=slot] .act[data-for=slot],body[data-mode=card] .act[data-for=card],
-body[data-mode=gara] .act[data-for=gara],body[data-mode=kuji] .act[data-for=kuji],body[data-mode=dice] .act[data-for=dice]{display:flex}
+body[data-mode=gara] .act[data-for=gara],body[data-mode=kuji] .act[data-for=kuji],body[data-mode=dice] .act[data-for=dice],
+body[data-mode=kagami] .act[data-for=kagami]{display:flex}
 
 /* 大きいボタン（回す・ふる・止める・もう一度）：赤のベタ塗り＋太い黒枠＋手書き風の文字。押すと沈む */
 #actbar .btn,#actbar .sb{flex:1;min-height:var(--act-h);margin:0 0 5px;padding:0 10px;font:inherit;font-size:24px;letter-spacing:.2em;line-height:1.1;
@@ -47,6 +48,10 @@ body[data-mode=gara] .act[data-for=gara],body[data-mode=kuji] .act[data-for=kuji
 #hint{flex:1;font-size:17px;text-align:center;line-height:1.3}
 #actbar #cardagain{flex:0 0 auto;padding:0 20px;font-size:19px;letter-spacing:.1em}
 #actbar #cardagain[hidden]{display:none}
+
+/* 鏡開き：割れたあと、かけらをえらぶ間は「たたく」をかくして、ヒント（大きめの文字）を出す */
+#actbar #kagamigo[hidden],.kg-hint[hidden]{display:none}
+.kg-hint{flex:1;min-height:var(--act-h);display:grid;place-items:center;font-size:19px;color:var(--c-red);text-align:center}
 
 /* カジノテーマ（今は使っていない）：色だけテーマに合わせる */
 body[data-theme=casino] #actbar{background:#0c0c10;border-top-color:var(--gold)}
