@@ -23,7 +23,7 @@
   // 背景の入れ物を作り、空の色と絵（SVG）を入れる
   const bg = document.createElement("div");
   bg.id = "bg"; bg.style.background = `linear-gradient(${sky[0]},${sky[1]})`;
-  bg.innerHTML = `<svg viewBox="0 0 360 720" preserveAspectRatio="xMidYMax meet">
+  bg.innerHTML = `<svg viewBox="0 0 360 720" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
     <defs><filter id="w"><feTurbulence baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter></defs>
     <g id="stars" class="ns"></g>
     <g transform="translate(0 390)">
