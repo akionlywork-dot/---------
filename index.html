@@ -34,6 +34,8 @@
 
 <!-- タイトルとキャッチコピー。確率（id="topOdds"）は home.js が賞金表から書く -->
 <h1>お年玉ひろば</h1>
+<!-- 先行プレイの間（2026/12/10 0:00 日本時間より前）だけ、タイトルの下に大きく出す帯。home.js が出し入れする（見た目は home.css の .early-banner） -->
+<p class="early-banner" id="earlyBanner" hidden>先行プレイバージョン<small id="earlyNote"></small></p>
 <p class="catch">君の手でお年玉をつかみ取れ<small id="topOdds"></small></p>
 
 <!-- 遊びのメニュー（公開する順）。?m= で、どの遊びを開くかを roulette2.html に伝える

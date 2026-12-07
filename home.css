@@ -58,6 +58,14 @@ svg *{stroke:var(--c-outline);stroke-width:2.5;stroke-linecap:round;stroke-linej
 #sheet .row{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 14px;background:var(--c-paper);border-top:1px dashed #3a2a2055}
 .row button{font:inherit;border:2px solid var(--c-outline);background:#fff;border-radius:var(--radius-m);padding:5px 14px;cursor:pointer;min-height:var(--tap-min)}
 
+/* ===== 先行プレイバージョンの帯（先行プレイの間だけ、タイトルの下に出す。home.js） =====
+   赤のベタ塗り＋金の線＋太いこげ茶の枠。影なし・平ら */
+.early-banner{position:relative;z-index:1;box-sizing:border-box;width:min(86vw,330px);margin:8px 0 6px;padding:6px 14px 8px;text-align:center;
+  font-size:clamp(21px,6.2vw,27px);letter-spacing:.08em;line-height:1.2;color:var(--c-paper);
+  background:var(--c-red);border:var(--line);border-radius:var(--radius-l);outline:2px solid var(--c-gold-light);outline-offset:-7px;transform:rotate(-2deg)}
+.early-banner[hidden]{display:none}
+.early-banner small{display:block;margin-top:3px;font-size:12.5px;letter-spacing:.02em;line-height:1.4;color:var(--c-gold-light)}
+
 /* ===== キャッチコピーと確率 ===== */
 .catch{position:relative;z-index:1;margin:6px 0 0;font-size:clamp(17px,5vw,21px);color:var(--c-red);text-align:center;letter-spacing:.04em;
   background:var(--c-paper);border:var(--line);border-radius:var(--radius-l);padding:2px 16px}

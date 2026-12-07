@@ -40,6 +40,12 @@ document.querySelectorAll(".menu a[data-id]").forEach(a => {
   a.appendChild(note);
 });
 
+// 先行プレイの間だけ、タイトルの下に「先行プレイバージョン」の帯を大きく出す（全面公開の日は schedule.js の LAUNCH_AT）
+if (Release.phase() === "early") {
+  $("earlyNote").textContent = `いまはルーレットだけ。${Release.launchText} から順に解放`;
+  $("earlyBanner").hidden = false;
+}
+
 // 解放されたばかりの遊び（解放日とその次の日）のタイルに、斜めの「NEW」の帯をつける（見た目は home.css の .menu a.new）
 const newId = Release.newest();
 if (newId) document.querySelector(`.menu a[data-id="${newId}"]`).classList.add("new");

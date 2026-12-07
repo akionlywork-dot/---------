@@ -2,7 +2,7 @@
 // どのページも sound.js → bg.js → schedule.js の順で、body の最初のほうで読み込む。
 //
 // 公開の段階は3つ（Release.phase() で調べる）：
-//   "early" 先行プレイ … LAUNCH_AT より前。ルーレットだけ遊べる。ほかの遊びはロック（「全面公開のあと、順次解放」）
+//   "early" 先行プレイ … LAUNCH_AT より前。ルーレットだけ遊べる。ほかの遊びはロック（タイルには「12/10から」）
 //                         画面の左下に小さく「先行プレイ」と出る
 //   "full"  全面公開   … LAUNCH_AT から。遊びは GAME_LIST の解放日（open）に従って1つずつ開く
 //                         先行プレイの表示・案内はなくなる。開いたままの人も、次の操作で切り替わる
@@ -109,6 +109,7 @@ const Release = (function () {
   // 今日の 0:00（日本時間）
   const today = () => dateOf(key(now()));
   const launchAt = new Date(LAUNCH_AT);
+  const launchText = (d => `${d.getUTCMonth() + 1}/${d.getUTCDate()}`)(new Date(launchAt.getTime() + 9 * 3600e3));   // 全面公開の月日（日本時間）"12/10"
   const find = id => GAME_LIST.find(g => g.id === id);
 
   // ── 今の段階："test" / "early"（先行プレイ）/ "full"（全面公開）。呼ぶたびに時計を見る ──
@@ -136,10 +137,10 @@ const Release = (function () {
     const [, m, d] = g.open.split("-").map(Number);
     return `${m}/${d}`;
   }
-  // まだ遊べない遊びの短い説明（例：「12/12 解放」「あと2日」「準備中」「全面公開のあと、順次解放」）
+  // まだ遊べない遊びの短い説明（例：「12/12 解放」「あと2日」「準備中」「12/10から」（先行プレイ中））
   function lockText(id){
     if (isOpen(id)) return "";
-    if (phase() === "early") return "全面公開のあと、順次解放";
+    if (phase() === "early") return launchText + "から";   // 例「12/10から」（タイルにおさまる短さ）
     const days = daysUntil(id);
     if (days === 0) return "準備中";                    // 日付は来たのに、まだ作り終わっていない
     return id === nextId() ? `あと${days}日` : `${dateText(id)} 解放`;
@@ -236,6 +237,6 @@ const Release = (function () {
   stampToday();
 
   return { isOpen, daysUntil, dateText, lockText, lockMessage, nextId, newest, href, find, preview, dev, saveKey, fakeToday,
-           phase, refresh, onChange, notice, setTestMode, local, launchAt,
+           phase, refresh, onChange, notice, setTestMode, local, launchAt, launchText,
            today, todayKey: () => key(today()), stampDays, readStamps };
 })();
