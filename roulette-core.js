@@ -425,7 +425,8 @@ function saveToBook(list){
     const d = Date.now();
     list.forEach(prize => book.push({d, t:prize.t, m:mode, s:isKakutei() ? 1 : 0}));
     localStorage.setItem(BOOK_KEY, JSON.stringify(book.slice(-BOOK_MAX)));
-  } catch (e) {}
+    return d;
+  } catch (e) { return Date.now(); }
 }
 
 
@@ -476,7 +477,7 @@ function award(prize, near, nearText, again){
 
   if (!isKakutei()) { playCount++; totalYen += sum; Shop.add(sum); }   // 確定モードの結果は、回数にも合計にも財布にも入れない（1回の操作で1年）
   saveStats(all);      // 先に挑戦の記録（はじめての時はお年玉帳から作るので、帳面に足す前にする）
-  saveToBook(all);
+  const d = saveToBook(all);
   Shop.showPochi(all);   // 画面の下の親戚の列に、1枚ずつの金額を出す
 
   // 金額に合わせてお祝いする
@@ -506,6 +507,8 @@ function award(prize, near, nearText, again){
   $("save").hidden = false;
   onChange.forEach(fn => fn());   // 挑戦回数・シェアのボタンなどを書きかえる
   Shop.onAward(all);              // オート回しが回数を数える。1000円以上なら少し長く止まって見せる（shop.js）
+  // 遺産相続チャンス（ごくまれ。roulette-inherit.js）：画面を出して、オート回しは止める
+  if (typeof inheritComes === "function" && inheritComes()) startInherit(d);
   return false;
 }
 
@@ -525,7 +528,7 @@ function canPlayNow(){
 
 // はじめ：遊んでいる最中なら false を返す。そうでなければボタンを止め、音を用意し、前の結果を消して true を返す
 function startRound(){
-  if (busy || !canPlayNow()) return false;
+  if (busy || inheriting || !canPlayNow()) return false;   // inheriting：遺産相続の画面が出ているあいだ（roulette-inherit.js）
   setBusy(true);
   startAudio();
   $("res").textContent = "";

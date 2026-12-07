@@ -361,3 +361,31 @@ body[data-theme=wa] #p-wheel::after{background-image:url("data:image/svg+xml,%3C
 @keyframes gdim{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
 @keyframes gpop{0%{transform:scale(.2) rotate(-25deg);opacity:0}14%{transform:scale(1.15) rotate(4deg);opacity:1}24%{transform:scale(1) rotate(0)}85%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){#grandma .card,#grandma .rays{animation:gdim 3s forwards}}
+
+/* ============================================================
+   遺産相続チャンス（roulette-inherit.js）：画面の上に重ねて出す。紺と金の遺産ルーレット
+   2D で影なし。上の針の下で止まったマスが、もらえる遺産
+   ============================================================ */
+#inherit{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:12px;background:#0b1424e6;animation:ihin .6s ease-out}
+@keyframes ihin{from{opacity:0}}
+#inherit .ih-card{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,380px);padding:16px 14px;text-align:center;
+  background:var(--c-paper);color:var(--c-outline);border:3px solid var(--c-outline);border-radius:16px;box-shadow:0 0 0 6px var(--c-gold-light),0 0 0 9px var(--c-outline)}
+#inherit .ih-title{margin:0;font-size:clamp(26px,8vw,34px);color:var(--c-red);animation:ihpop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes ihpop{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+#inherit .ih-who{margin:0;font-size:15px;line-height:1.5}
+#inherit .ih-res{margin:2px 0 0;min-height:1.6em;font-size:20px}
+#inherit .ih-res b{font-weight:400;font-size:26px;color:var(--c-red);white-space:nowrap}
+#inherit .ih-ok{font:inherit;font-size:20px;min-height:var(--tap-min);padding:4px 34px;color:var(--c-paper);background:var(--c-red);border:3px solid var(--c-outline);border-radius:999px;cursor:pointer}
+#inherit .ih-ok[hidden]{display:none}
+#inherit .ih-note{margin:0;font-size:11px;opacity:.7}
+.iw{position:relative;width:min(70vw,260px);aspect-ratio:1}
+.iw-rot{position:absolute;inset:0;border-radius:50%;border:4px solid var(--c-outline)}
+/* マスの文字：中心から上へのびる細長い箱を、マスの真ん中の角度に回す（文字は箱の上のほう＝盤のふち寄り） */
+.iw-label{position:absolute;left:50%;top:0;width:34%;height:50%;margin-left:-17%;box-sizing:border-box;padding-top:8%;display:flex;flex-direction:column;align-items:center;
+  font-size:11px;line-height:1.2;color:var(--c-paper);text-align:center;transform-origin:50% 100%;transform:rotate(var(--a))}
+.iw-label b{font-weight:400;font-size:12px}
+.iw-label.light{color:var(--c-outline)}
+.iw-ptr{position:absolute;left:50%;top:-10px;width:0;height:0;margin-left:-12px;border:12px solid transparent;border-top:22px solid var(--c-red);border-bottom:0;filter:none}
+.iw-hub{position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;margin:-11% 0 0 -11%;display:grid;place-items:center;font-size:20px;color:var(--c-red);
+  background:var(--c-paper);border:3px solid var(--c-outline);border-radius:50%}
+@media (prefers-reduced-motion:reduce){#inherit,#inherit .ih-title{animation:none}}
