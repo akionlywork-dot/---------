@@ -4,6 +4,8 @@
 // どの遊びも、だいたい次の流れです：
 //   startRound()（はじめ）→ drawPrize()（抽選）→ 演出 → finishRound()（結果。もう一回なら引き直し）
 // 抽選の結果は最初に決まっていて、演出はそれに合わせて見せているだけです。
+// 「惜しい！」の演出（わざと、ちょっとうざい）も見せ方だけで、当たる確率は変わりません。
+// ボタンは下の操作バー（roulette2.html の #actbar。見た目は game-ui.css）にあります。
 
 // ============================================================
 // 待ち時間（ミリ秒。1000 = 1秒）
@@ -11,106 +13,193 @@
 const TIMING = {
   wheelSpin: 6000,           // ルーレットが止まるまで
   wheelSpinNear: 9500,       // 惜しいときは、ゆっくりじらす
-  pointerKick: 80,           // 針がマスに当たってはねる時間
+  wheelTeasePause: 900,      // 惜しい「ずれ」：大当たりに止まったように見せて、止まっている時間
+  wheelTeaseSlide: 1300,     // 惜しい「ずれ」：そこから本当のマスへ、ずるっと動く時間
+  wheelWobble: 1800,         // 惜しい「ぐらぐら」：境目の上でぐらぐらする時間
   slotTick: 70,              // スロットの絵柄が切りかわる間かく
   slotAutoStop: 12000,       // 止めるボタンを押し忘れても、自動で止まるまで
   slotAutoStopGap: 700,      // 自動で止めるときの、リールとリールの間
   slotResult: 450,           // 3つ止まってから結果が出るまで
+  slotTeaseShow: 700,        // 惜しい「すべり」：大当たりの絵柄がそろって見えている時間
+  slotFlicker: [90, 120, 160, 220, 300, 420],   // 惜しい「ちらちら」：絵柄が入れかわる間かく（だんだん遅く）
+  slotLate: 1900,            // 惜しい「ねばり」：最後のリールが止まらずに回りつづける時間
   cardFlip: 900,             // カードをめくってから結果が出るまで
   cardShowOthers: 1100,      // ほかのカードをめくるまで
+  cardPeek: 800,             // 惜しい「すりかえ」：大当たりが見えている時間
   garaTurn: 2200,            // ガラポンを回す時間
   garaTease: 1500,           // 金の玉が出かけて戻る時間
+  garaBack: 1300,            // 惜しい「逆もどり」：金の玉が出たあと、戻っていくまで
+  garaExtra: 1000,           // 惜しい「もうひと回し」：もう一度回る時間
   garaBall: 900,             // 玉が転がり出て、文字が出るまで
   garaRattle: 90,            // ガラガラ音の間かく
   kujiShake: 1700,           // おみくじの箱をふる時間
   kujiSlip: 900,             // 棒が出てから紙が開くまで
   kujiRattle: 110,           // カラカラ音の間かく
+  kujiFake: 900,             // 惜しい「はがれ」：大当たりの紙が見えている時間
+  kujiStickBack: 900,        // 惜しい「ひっこみ」：金の棒が出て、ひっこむまで
   diceTick: 90,              // サイコロの目が切りかわる間かく
   diceStop: [1000, 1600, 2200],      // 3つのサイコロが止まる時間
-  diceStopNear: [900, 1400, 3200],   // 惜しいときは3つ目をじらす
+  diceStopNear: [900, 1400, 3200],   // 惜しい「じらし」：3つ目をじらす
+  diceTip: 900,              // 惜しい「かたむき」「はね」：3つ目が1の目でぐらぐらする時間
   diceName: 350,             // 止まってから役の名前が出るまで
   diceResult: 800,           // 役の名前が出てから結果が出るまで
 };
 
-// ボタンに押したときの動きをつける。そのページにボタンがなければ何もしない（index.html はルーレットだけなので）
+// ボタンに押したときの動きをつける。そのページにボタンがなければ何もしない
 const onClick = (id, fn) => { if ($(id)) $(id).onclick = fn; };
 
 // 「惜しい！」の演出が出る割合（0.6 = 60%）。当たる確率は変わらず、見せ方だけが変わる
-const NEAR_RATE = { wheel: .6, slot: .45, gara: .4, kuji: .45, dice: .5 };
+const NEAR_RATE = { wheel: .6, slot: .45, card: .45, gara: .4, kuji: .45, dice: .5 };
+// 惜しいときの演出の種類（遊びごとに、この中から毎回ランダムに1つ。名前を消せば、その演出は出なくなる）
+const NEAR_TEASES = {
+  wheel: ["edge", "fake", "wobble"],   // edge=隣の大当たりギリギリ / fake=大当たりに止まった…と思ったらずれる / wobble=境目でぐらぐら
+  slot:  ["slip", "flicker", "late"],  // slip=そろった…と思ったら1コマすべる / flicker=ちらちら入れかわる / late=最後のリールがねばる
+  card:  ["peek", "brag"],             // peek=大当たりが見えて、すりかわる / brag=となりの大当たりが「ここでした♪」とはしゃぐ
+  gara:  ["peek", "rollback", "extra"],// peek=金の玉が出かけて戻る / rollback=金の玉が出たのに転がって戻る / extra=もうひと回ししてから
+  kuji:  ["fake", "stick"],            // fake=超大吉の紙がはがれて下から本当の紙 / stick=金の棒が出たのにひっこむ
+  dice:  ["slow", "tip", "hop"],       // slow=3つ目をじらす / tip=1の目でぐらぐらして倒れる / hop=1の目で止まったのに、はねる
+};
+// 動きを減らす設定の人には、ため・ゆれ・ぐらぐらを控えめにする
+const REDUCED_MOTION = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+// 惜しい演出の種類を1つ選ぶ（動きを減らす設定の人には、いちばん最初の、おとなしい演出だけ）
+const pickTease = game => REDUCED_MOTION ? NEAR_TEASES[game][0] : pickOne(NEAR_TEASES[game]);
 
 // ============================================================
 // ① ルーレット（賞金表は core の items）
 // ============================================================
+// 回り方の数字（調整しやすいように、ここにまとめてある。角度は度、時間はミリ秒）
 const WHEEL_SPIN = {
   turns: 6,           // 止まるまでに回る回数（ぐるっと6周以上）
   wobble: .7,         // ふつうのとき、マスの中で止まる位置のばらつき（1マスの何割か）
-  nearEdge: .43,      // 惜しいとき、マスの端（隣の大賞ギリギリ）に寄せる量
+  windup: 12,         // 回し始めの「ため」：少し逆にひく角度
+  windupTime: 300,    // 「ため」の時間
+  accel: .12,         // 加速にかける時間の割合（そのあと最高速 → 摩擦で減速。最後の1〜2マスはじわっと遅くなる）
+  settle: 1.4,        // 止まったあと、盤が少しだけゆれる角度（マスからはみ出さない小ささ）
+  settleTime: 500,    // ゆれて落ち着くまでの時間
+  nearEdge: .43,      // 惜しいとき、マスの端（隣の大賞ギリギリ）に寄せる量（1マスの何割か）
   nearCreep: 30,      // 惜しいとき、最後にじわじわ進む角度
   nearSplit: .72,     // 惜しいとき、全体の何割の時間で一度ほぼ止まるか
-  windup: 12,         // 回す前に、少し逆にひく角度（勢いをつける動き）
-  windupTime: 320,    // ひく時間（ミリ秒）
-  settle: 1.6,        // 止まったあとに、ゆらっと戻る角度（マスからはみ出さない小ささ）
-  settleTime: 450,    // ゆらっとする時間（ミリ秒）
+  fakeIn: .25,        // 惜しい「ずれ」：大当たりのマスに、どれだけ入りこんで止まって見せるか（1マスの何割か）
+  wobbleOver: 4,      // 惜しい「ぐらぐら」：境目をどれだけ越えてゆれるか（度）
+  // 針：仕切り（金の鋲）に押されて倒れ、通りすぎると、ばねで戻る
+  ptrPush: 26,        // 鋲に押されて針が倒れる、いちばん大きい角度
+  ptrZone: 7,         // 鋲が針の何度手前まで来たら押し始めるか（遅いときほど大きく倒れる）
+  ptrStiff: 900,      // 針が戻るばねの強さ（大きいほど速く戻る）
+  ptrDamp: 15,        // 針のゆれの止まりやすさ（大きいほど、すぐ止まる）
 };
 const POINTER_ANGLE = 270;   // 針がある向き（上）を、盤の角度で表したもの
 
 // 盤の角度 angle のとき、針が指しているマスの番号（count=マスの数）
 const sliceAtPointer = (angle, count = SLICE_COUNT) => Math.floor((((POINTER_ANGLE - angle) % 360) + 360) % 360 / (360 / count));
 
-// 針をはねさせて「カチッ」と鳴らす（鋲に当たったとき）
-function kickPointer(){
-  SE.play("tick");
-  $("ptr").style.transform = "rotate(-20deg)";
-  setTimeout(() => $("ptr").style.transform = "", TIMING.pointerKick);
+// 回転の進み具合（0→1）を、時間の進み具合 p（0→1）から求める
+//   はじめの accel の間はだんだん速く（加速）→ 最高速 → 摩擦でだんだん遅く（最後はじわっと）
+function spinCurve(p){
+  const a = WHEEL_SPIN.accel;
+  const top = 1 / (a / 2 + (1 - a) / 4);   // 最高速（全体で ちょうど 1 進むように決めた数）
+  if (p < a) return top * p * p / (2 * a);
+  const q = (p - a) / (1 - a);
+  return top * a / 2 + top * (1 - a) * (1 - Math.pow(1 - q, 4)) / 4;
+}
+const easeOut = p => 1 - (1 - p) * (1 - p);
+const easeInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+
+// 針の動き：鋲に押されて倒れ、通りすぎると ばねで戻る。速く回っているときは小刻みに、遅いときは大きく倒れる
+const pointer = { angle: 0, speed: 0 };
+function movePointer(wheelNow, wheelBefore, count, dt){
+  const slice = 360 / count, moved = wheelNow - wheelBefore;
+  // 次の鋲が針に来るまでの角度（回っている向きで見る）
+  const toPin = (((POINTER_ANGLE - wheelNow) % slice) + slice) % slice;
+  const ahead = moved >= 0 ? toPin : slice - toPin;
+  const push = Math.max(0, 1 - ahead / WHEEL_SPIN.ptrZone) * WHEEL_SPIN.ptrPush * (moved >= 0 ? -1 : 1);
+  // ばね：針は push の角度に引っぱられる
+  const stiff = WHEEL_SPIN.ptrStiff, damp = REDUCED_MOTION ? 60 : WHEEL_SPIN.ptrDamp;
+  pointer.speed += (-stiff * (pointer.angle - push) - damp * pointer.speed) * dt;
+  pointer.angle += pointer.speed * dt;
+  // 鋲が当たっている間は、針は鋲より手前には戻れない（押されたまま）
+  if (Math.abs(push) > 0 && Math.abs(pointer.angle) < Math.abs(push)) { pointer.angle = push; pointer.speed = 0; }
+  $("ptr").style.transform = `rotate(${pointer.angle.toFixed(2)}deg)`;
+  return push;
 }
 
 // 盤を回して、マス i（count マスの盤）で止める。止まったら done() を呼ぶ
-//   near=惜しい演出（隣の大賞側の端ギリギリ）のときは nearSide に -1 か 1、duration=止まるまでの時間
-//   動き：少し逆にひく → 一気に回る → だんだんゆっくり →（惜しいときは、じわじわ）→ ゆらっと止まる
-function spinWheelTo(i, count, {nearSide = 0, duration = TIMING.wheelSpin, turns = WHEEL_SPIN.turns} = {}, done){
+//   opts.nearSide=惜しいときの大賞の側（-1 か 1）, opts.duration=止まるまでの時間, opts.turns=回る回数
+//   opts.tease=惜しい演出（"edge" / "fake" / "wobble"）, opts.onTease=「！？」の場面で呼ぶ関数
+//   動き：ため → 加速 → 最高速 → 摩擦で減速 →（惜しい演出）→ 少しゆれて落ち着く
+//   ※ 最後の角度は、計算で必ず目標（マス i）に合わせる。動きが結果を変えることはない
+function spinWheelTo(i, count, opts = {}, done){
+  const {nearSide = 0, duration = TIMING.wheelSpin, turns = WHEEL_SPIN.turns, tease = nearSide ? "edge" : "", onTease} = opts;
   const slice = 360 / count;
   let offset = (Math.random() - .5) * slice * WHEEL_SPIN.wobble;      // マスの真ん中から少しずらす
   if (nearSide) offset = nearSide * slice * WHEEL_SPIN.nearEdge;      // 惜しいときは大賞側の端ギリギリ
-  const target = POINTER_ANGLE - (i + .5) * slice - offset;
-  const back = WHEEL_SPIN.windup;
-  const startAngle = wheelAngle - back;                                // 逆にひいたところから回し始める
-  const current = ((startAngle % 360) + 360) % 360;
-  const distance = (((target - current) % 360) + 360) % 360 + 360 * turns;   // 回す角度の合計
-  const creep = nearSide ? WHEEL_SPIN.nearCreep : 0;
-  const split = nearSide ? WHEEL_SPIN.nearSplit : 1;
-  const before = wheelAngle, t0 = performance.now();
-  const t1 = t0 + WHEEL_SPIN.windupTime, t2 = t1 + duration, t3 = t2 + WHEEL_SPIN.settleTime;
-  let lastSlice = sliceAtPointer(wheelAngle, count);
+  const gap = slice / 2 - Math.abs(offset);                           // 止まる位置から、大賞との境目までの角度
+  const back = REDUCED_MOTION ? 0 : WHEEL_SPIN.windup;
+  const before = wheelAngle, startAngle = before - back;
+  const target = POINTER_ANGLE - (i + .5) * slice - offset;           // 止める角度（0〜360 のどこか）
+  // 「ずれ」のときは、まず大賞のマスに入りこんだところで止めて見せる（大賞は角度が小さいほう＝ -nearSide の向き）
+  const fakeShift = tease === "fake" ? -nearSide * (gap + slice * WHEEL_SPIN.fakeIn) : 0;
+  const distance = ((((target + fakeShift) - startAngle) % 360) + 360) % 360 + 360 * turns;
+  const mainEnd = startAngle + distance;            // 最初に止まる角度
+  const final = mainEnd - fakeShift;                // 本当に止まる角度（目標）
+
+  // 動きを「区切り」に分けて、順番に動かす。at(p) は 0→1 の進み具合から角度を返す
+  const parts = [];
+  if (back) parts.push({ ms: WHEEL_SPIN.windupTime, at: p => before - back * easeOut(p) });
+  if (tease === "edge" || tease === "wobble") {
+    // 隣の大賞ギリギリまで来て、一度ほぼ止まり、じわじわ進む
+    const creep = WHEEL_SPIN.nearCreep, split = WHEEL_SPIN.nearSplit;
+    parts.push({ ms: duration * split, at: p => startAngle + (distance - creep) * spinCurve(p) });
+    parts.push({ ms: duration * (1 - split), at: p => startAngle + distance - creep + creep * easeOut(p) });
+  } else {
+    parts.push({ ms: duration, at: p => startAngle + distance * spinCurve(p) });
+  }
+  if (tease === "fake") {
+    // 大賞に止まった…！？（止まったまま）→ ずるっと本当のマスへ
+    parts.push({ ms: TIMING.wheelTeasePause, start: onTease, at: () => mainEnd });
+    parts.push({ ms: TIMING.wheelTeaseSlide, at: p => mainEnd + (final - mainEnd) * easeInOut(p) });
+  }
+  if (tease === "wobble") {
+    // 境目の上でぐらぐら（大賞のマスに3回はみ出して、3回とも戻ってくる）
+    const over = gap + WHEEL_SPIN.wobbleOver;
+    parts.push({ ms: TIMING.wheelWobble, start: onTease, at: p => final - nearSide * over * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p * .45) });
+  }
+  if (!REDUCED_MOTION) {
+    // 止まったあと、盤が少しだけゆれて落ち着く
+    parts.push({ ms: WHEEL_SPIN.settleTime, at: p => final + WHEEL_SPIN.settle * Math.sin(p * Math.PI * 2) * (1 - p) });
+  }
+
+  let k = 0, partStart = performance.now(), last = partStart, lastSlice = sliceAtPointer(wheelAngle, count);
+  if (parts[0].start) parts[0].start();
   $("win").classList.remove("on");
   stage.classList.add("spin");
-
   (function frame(now){
-    if (now < t1) {
-      // 1. 少し逆にひく（ゆっくり）
-      const p = (now - t0) / WHEEL_SPIN.windupTime;
-      wheelAngle = before - back * (1 - Math.pow(1 - p, 2));
-    } else if (now < t2) {
-      // 2. 回る。だんだんゆっくり（ease-out）。惜しいときは2段階
-      const progress = (now - t1) / duration;
-      const ease1 = 1 - Math.pow(1 - Math.min(progress / split, 1), 4);
-      const ease2 = creep && progress >= split ? 1 - Math.pow(1 - (progress - split) / (1 - split), 2) : 0;
-      wheelAngle = startAngle + (distance - creep) * ease1 + creep * ease2;
-    } else if (now < t3) {
-      // 3. 止まったところで、ゆらっとゆれて落ち着く
-      const p = (now - t2) / WHEEL_SPIN.settleTime;
-      wheelAngle = startAngle + distance + WHEEL_SPIN.settle * Math.sin(p * Math.PI * 2) * (1 - p);
-    } else {
-      wheelAngle = startAngle + distance;
+    // 今の区切りが終わっていたら、次の区切りへ
+    while (k < parts.length && now - partStart >= parts[k].ms) {
+      partStart += parts[k].ms;
+      k++;
+      if (k < parts.length && parts[k].start) parts[k].start();
     }
+    const prev = wheelAngle;
+    wheelAngle = k < parts.length ? parts[k].at(Math.min((now - partStart) / parts[k].ms, 1)) : final;
     wheelCanvas.style.transform = `rotate(${wheelAngle}deg)`;
-    // マスの境目（鋲）を通ったら、針をはねさせる
+    movePointer(wheelAngle, prev, count, Math.min((now - last) / 1000, .05));
+    last = now;
+    // マスの境目（鋲）を通ったら「カチッ」
     const sliceNow = sliceAtPointer(wheelAngle, count);
-    if (sliceNow !== lastSlice) { lastSlice = sliceNow; kickPointer(); }
-    if (now < t3) { requestAnimationFrame(frame); return; }
+    if (sliceNow !== lastSlice) { lastSlice = sliceNow; SE.play("tick"); }
+    if (k < parts.length) { requestAnimationFrame(frame); return; }
+    wheelAngle = final;   // 念のため、ぴったり目標に合わせる
+    wheelCanvas.style.transform = `rotate(${final}deg)`;
     stage.classList.remove("spin");
+    // 針がまだゆれていたら、ばねで落ち着かせる（鋲のすぐ手前で止まったときは、鋲にもたれたまま）
+    (function relax(){
+      const push = movePointer(final, final, count, 1 / 60);
+      if (Math.abs(pointer.angle - push) < .3 && Math.abs(pointer.speed) < 5) return;
+      requestAnimationFrame(relax);
+    })();
     $("win").classList.add("on");   // 止まったマスを光らせる
     done();
-  })(t0);
+  })(partStart);
 }
 
 function spin(){
@@ -124,23 +213,33 @@ function spin(){
   const neighbors = [[(i + SLICE_COUNT - 1) % SLICE_COUNT, -1], [(i + 1) % SLICE_COUNT, 1]].filter(([n]) => isBig(n));   // [マスの番号, どちら側か]
   const bigNeighbor = neighbors.length ? pickOne(neighbors) : null;
   const near = !grandma && !isKakutei() && !!bigNeighbor && yenOf(items[i]) < BIG_PRIZE_YEN && Math.random() < NEAR_RATE.wheel;
+  const tease = near ? pickTease("wheel") : "";
+  const big = near ? items[bigNeighbor[0]].t : "";
+  const nearText = { edge: big + "の隣！", fake: big + "に止まったのに、ずれた！", wobble: big + "に落ちそうで落ちない！" }[tease] || "";
 
-  spinWheelTo(i, SLICE_COUNT, { nearSide: near ? bigNeighbor[1] : 0, duration: near ? TIMING.wheelSpinNear : TIMING.wheelSpin }, () => {
+  spinWheelTo(i, SLICE_COUNT, {
+    nearSide: near ? bigNeighbor[1] : 0,
+    duration: near ? TIMING.wheelSpinNear : TIMING.wheelSpin,
+    tease,
+    onTease: () => { showMessage(big + " ！？"); SE.play("reach"); },
+  }, () => {
     if (grandma) { startGrandma(i); return; }   // 100円のマスが外れて、おばあちゃんの所持品ルーレットへ
-    if (isBig(i)) {                             // 大当たりは電球を全部点滅
+    if (isBig(i)) {                             // 大当たりは照明と電球を点滅
       stage.classList.add("jackpot");
       setTimeout(() => stage.classList.remove("jackpot"), 4000);
     }
-    finishRound(items[i], near, near ? items[bigNeighbor[0]].t + "の隣！" : "", spin);
+    finishRound(items[i], near, nearText, spin);
   });
 }
 onClick("go", spin);
 
 // ============================================================
 // ② スロット（賞金表 GAMES.slot：k=絵柄の組み合わせ）
+// 「回す」で回し始め、回っている間は下の操作バーが「止める」3つ（左・真ん中・右のリール）に変わる
 // ============================================================
 const reels = [...document.querySelectorAll(".reel")];      // 3つのリール
-const stopButtons = [...document.querySelectorAll(".sb")];  // 3つの「止める」ボタン
+const stopButtons = [...document.querySelectorAll(".sb")];  // 3つの「止める」ボタン（操作バーの中）
+const slotBar = document.querySelector('#actbar .act[data-for="slot"]');
 
 // 賞金の行に合わせて、3つのリールに出す絵柄を決める
 function slotFaces(prize){
@@ -162,34 +261,71 @@ function slot(){
   if (!startRound()) return;
   const table = GAMES.slot.table, prize = table[drawPrize(table)];
   const { faces, near } = slotFaces(prize);
-  const symbols = THEMES[theme].sym;
+  const symbols = THEMES[theme].sym, top = symbols[0];
+  const tease = near ? pickTease("slot") : "";
   let left = 3;   // まだ回っているリールの数
+  if (slotBar) slotBar.classList.add("running");   // 操作バーを「止める」3つに切り替える
 
   const timers = reels.map(r => setInterval(() => r.textContent = pickOne(symbols), TIMING.slotTick));   // 全部回しておく
   // 押し忘れても、少したったら順番に自動で止める
   const autoStop = setTimeout(() => stopButtons.forEach((b, k) => setTimeout(() => { if (!b.disabled) b.click(); }, k * TIMING.slotAutoStopGap)), TIMING.slotAutoStop);
 
+  // リール k を止めて、本当の絵柄を出す
+  function settle(k){
+    clearInterval(timers[k]);
+    reels[k].textContent = faces[k];
+    SE.play("reelStop", {index: k});
+    left--;
+    reels.forEach(r => r.classList.remove("reach", "slip"));
+    // 残り1つで、止まった2つが同じなら「リーチ！」
+    const shown = reels.filter((r, x) => stopButtons[x].disabled).map(r => r.textContent);
+    if (left === 1 && shown[0] === shown[1]) {
+      reels.find((r, x) => !stopButtons[x].disabled).classList.add("reach");
+      showMessage("リーチ！");
+      SE.play("reach");
+    }
+    if (left === 0) {
+      clearTimeout(autoStop);
+      if (slotBar) slotBar.classList.remove("running");
+      const nearText = { slip: "そろったのに1コマすべった！", flicker: "そろいかけたのに！", late: "最後のリールがねばったのに！" }[tease] || "";
+      setTimeout(() => finishRound(prize, near, nearText || "あと1つで" + topPrize(table).t + "！", slot), TIMING.slotResult);
+    }
+  }
+
+  // 最後のリールで、トップの絵柄が2つそろっているときの「うざい」演出。終わったら then()
+  function teaseLast(k, then){
+    const reel = reels[k];
+    if (tease === "slip") {            // 3つそろって止まった！…と思ったら、1コマすべる
+      clearInterval(timers[k]);
+      reel.textContent = top;
+      reel.classList.add("reach");
+      SE.play("reelStop", {index: k});
+      showMessage(top + " " + top + " " + top + " ！？");
+      setTimeout(() => { reel.classList.add("slip"); then(); }, TIMING.slotTeaseShow);
+    } else if (tease === "flicker") {  // トップの絵柄と本当の絵柄が、ちらちら入れかわる（だんだん遅く）
+      clearInterval(timers[k]);
+      let n = 0;
+      (function flick(){
+        if (n >= TIMING.slotFlicker.length) { then(); return; }
+        reel.textContent = n % 2 ? faces[k] : top;
+        SE.play("tick");
+        setTimeout(flick, TIMING.slotFlicker[n++]);
+      })();
+    } else {                           // late：押しても止まらず、ねばってから止まる
+      showMessage("…止まらない！？");
+      setTimeout(then, TIMING.slotLate);
+    }
+  }
+
   // 押したリールだけ止まる（順番は自由）
   stopButtons.forEach((b, k) => {
     b.disabled = false;
     b.onclick = () => {
-      clearInterval(timers[k]);
-      reels[k].textContent = faces[k];
       b.disabled = true;
-      SE.play("reelStop", {index: k});
-      left--;
-      reels.forEach(r => r.classList.remove("reach"));
-      // 残り1つで、止まった2つが同じなら「リーチ！」
-      const shown = reels.filter((r, x) => stopButtons[x].disabled).map(r => r.textContent);
-      if (left === 1 && shown[0] === shown[1]) {
-        reels.find((r, x) => !stopButtons[x].disabled).classList.add("reach");
-        showMessage("リーチ！");
-        SE.play("reach");
-      }
-      if (left === 0) {
-        clearTimeout(autoStop);
-        setTimeout(() => finishRound(prize, near, "あと1つで" + topPrize(table).t + "！", slot), TIMING.slotResult);
-      }
+      const others = reels.filter((r, x) => x !== k && stopButtons[x].disabled).map(r => r.textContent);
+      const isLast = left === 1 && others.length === 2;
+      if (near && isLast && others[0] === top && others[1] === top && faces[k] !== top) teaseLast(k, () => settle(k));
+      else settle(k);
     };
   });
 }
@@ -198,6 +334,7 @@ onClick("slotgo", slot);
 // ============================================================
 // ③ カード（賞金表 GAMES.card。選ばなかったカードに大賞を見せる）
 // ※ カードは「もう一回」のとき自動で引き直さず、選び直してもらうので finishRound を使わない
+// 操作バーには、ヒントと「もう一度」（めくり終わったあと）を出す
 // ============================================================
 const cards = [...document.querySelectorAll(".card")];
 let cardDone = false;   // 3枚ともめくり終わったら true（次のタップで元に戻す）
@@ -205,12 +342,14 @@ let cardDone = false;   // 3枚ともめくり終わったら true（次のタ�
 // カードを全部裏に戻す
 function resetCards(){
   cards.forEach(c => {
-    c.classList.remove("flip");
+    c.classList.remove("flip", "brag");
     c.querySelector(".front").textContent = "";
   });
   cardDone = false;
   $("hint").textContent = "1枚えらんでください";
+  if ($("cardagain")) $("cardagain").hidden = true;
 }
+onClick("cardagain", () => { if (!busy) resetCards(); });
 
 // カードの表に金額を書く（大賞なら金色）
 function setCardFront(card, text){
@@ -224,27 +363,50 @@ cards.forEach((card, k) => card.onclick = () => {
   if (cardDone) { resetCards(); return; }
   setBusy(true);
   startAudio();
+  $("res").textContent = "";
   const table = GAMES.card.table, prize = table[drawPrize(table)], big = topPrize(table);
   const others = [0, 1, 2].filter(x => x !== k);   // 選ばなかった2枚
   const bigCard = pickOne(others);                 // そのうち1枚に大賞を見せる
-  setCardFront(card, prize.t);
+  const near = !isKakutei() && prize !== big && prize.t !== "もう一回" && yenOf(prize) < BIG_PRIZE_YEN && Math.random() < NEAR_RATE.card;
+  const tease = near ? pickTease("card") : "";
   others.forEach(x => setCardFront(cards[x],
     x === bigCard && prize !== big ? big.t                        // 大賞を引いたときは、ほかに大賞を出さない
       : pickOne(table.filter(p => p !== big && p !== prize)).t));
-  card.classList.add("flip");
-  SE.play("cardFlip");
+  $("hint").textContent = "";
 
-  setTimeout(() => {
-    if (award(prize, false, "", () => { resetCards(); setBusy(false); })) return;   // もう一回なら、選び直し
-    // 少し待ってから、ほかの2枚もめくって見せる
+  // めくった結果を出して、ほかの2枚も見せる
+  const reveal = () => {
+    setCardFront(card, prize.t);
+    card.classList.add("flip");
+    SE.play("cardFlip");
     setTimeout(() => {
-      others.forEach(x => cards[x].classList.add("flip"));
-      SE.play("cardOthers");
-      $("hint").textContent = isKakutei() ? "タップでもう一度" : "別のカードなら…　タップでもう一度";
-      cardDone = true;
-      setBusy(false);
-    }, TIMING.cardShowOthers);
-  }, TIMING.cardFlip);
+      const nearText = tease === "peek" ? big.t + "が見えたのに、すりかわった！" : "となりが" + big.t + "だった！";
+      if (award(prize, near, nearText, () => { resetCards(); setBusy(false); })) return;   // もう一回なら、選び直し
+      // 少し待ってから、ほかの2枚もめくって見せる
+      setTimeout(() => {
+        others.forEach(x => cards[x].classList.add("flip"));
+        SE.play("cardOthers");
+        if (tease === "brag" && prize !== big) cards[bigCard].classList.add("brag");   // 大賞のカードが「ここでした♪」とはしゃぐ
+        $("hint").textContent = isKakutei() ? "カードをタップでもう一度" : "別のカードなら…";
+        if ($("cardagain")) $("cardagain").hidden = false;
+        cardDone = true;
+        setBusy(false);
+      }, TIMING.cardShowOthers);
+    }, TIMING.cardFlip);
+  };
+
+  if (tease === "peek") {
+    // 大当たりが見えた！…と思ったら、裏に戻って本当の金額にすりかわる
+    setCardFront(card, big.t);
+    card.classList.add("flip");
+    SE.play("cardFlip");
+    setTimeout(() => { showMessage(big.t + " ！？"); SE.play("reach"); }, 400);
+    setTimeout(() => {
+      card.classList.remove("flip");
+      SE.play("cardFlip");
+      setTimeout(reveal, 850);
+    }, 400 + TIMING.cardPeek);
+  } else reveal();
 });
 
 // ============================================================
@@ -268,33 +430,55 @@ function gara(){
   if (!startRound()) return;
   const table = GAMES.gara.table, prize = table[drawPrize(table)], big = topPrize(table);
   const near = !isKakutei() && prize !== big && prize.t !== "もう一回" && Math.random() < NEAR_RATE.gara;
+  const tease = near ? pickTease("gara") : "";
   const drum = $("drum"), ball = $("ball");
   ball.className = "ball";
-  drum.classList.add("turn");
-  const rattle = setInterval(() => SE.play("garaRattle"), TIMING.garaRattle);   // ガラガラ音
+  ball.textContent = "";
 
-  setTimeout(() => {
-    clearInterval(rattle);
-    drum.classList.remove("turn");
-    // 本当の玉が転がり出る
-    const dropBall = () => {
-      ball.style.background = ballColor(prize.t);
-      ball.textContent = "";
+  // ドラムを ms のあいだ回す（ガラガラ音つき）。終わったら then()
+  const turn = (ms, then) => {
+    drum.classList.add("turn");
+    const rattle = setInterval(() => SE.play("garaRattle"), TIMING.garaRattle);
+    setTimeout(() => { clearInterval(rattle); drum.classList.remove("turn"); then(); }, ms);
+  };
+  // 本当の玉が転がり出る
+  const dropBall = () => {
+    ball.style.background = ballColor(prize.t);
+    ball.textContent = "";
+    ball.className = "ball drop";
+    SE.play("suzu");
+    setTimeout(() => {
+      ball.textContent = prize.t;
+      fitBallText(ball);
+      const nearText = { peek: "金色の玉が出かけた！", rollback: "金色の玉が、転がって戻っていった！", extra: "もうひと回しでも、だめだった！" }[tease] || "";
+      finishRound(prize, near, nearText, gara);
+    }, TIMING.garaBall);
+  };
+  // 金の玉が出かけて戻る（peek）
+  const peekGold = then => {
+    ball.style.background = ballColor(big.t);
+    ball.className = "ball tease";
+    SE.play("reach");
+    setTimeout(then, TIMING.garaTease);
+  };
+
+  turn(TIMING.garaTurn, () => {
+    if (tease === "peek") peekGold(dropBall);
+    else if (tease === "rollback") {
+      // 金の玉がしっかり出てきた！ …のに、転がって戻っていく
+      ball.style.background = ballColor(big.t);
       ball.className = "ball drop";
       SE.play("suzu");
-      setTimeout(() => {
-        ball.textContent = prize.t;
-        fitBallText(ball);
-        finishRound(prize, near, "金色の玉が出かけた！", gara);
-      }, TIMING.garaBall);
-    };
-    if (near) {   // 惜しいときは、金の玉が出かけて戻ってから
-      ball.style.background = ballColor(big.t);
-      ball.className = "ball tease";
-      SE.play("reach");
-      setTimeout(dropBall, TIMING.garaTease);
-    } else dropBall();
-  }, TIMING.garaTurn);
+      setTimeout(() => { ball.textContent = big.t; fitBallText(ball); showMessage(big.t + " ！？"); SE.play("reach"); }, TIMING.garaBall);
+      setTimeout(() => { ball.textContent = ""; ball.className = "ball back"; SE.play("garaRattle"); }, TIMING.garaBall + TIMING.garaBack);
+      setTimeout(dropBall, TIMING.garaBall + TIMING.garaBack + 900);
+    }
+    else if (tease === "extra") {
+      // 金の玉が出かけて戻る → 「もうひと回し！」でもう一度回る → 本当の玉
+      peekGold(() => { showMessage("…もうひと回し！"); turn(TIMING.garaExtra, dropBall); });
+    }
+    else dropBall();
+  });
 }
 onClick("garago", gara);
 
@@ -303,25 +487,52 @@ onClick("garago", gara);
 // ============================================================
 function kuji(){
   if (!startRound()) return;
-  $("kslip").classList.remove("on");
-  const table = GAMES.kuji.table, prize = table[drawPrize(table)], big = topPrize(table), box = $("kbox");
+  $("kslip").classList.remove("on", "turn");
+  const table = GAMES.kuji.table, prize = table[drawPrize(table)], big = topPrize(table), box = $("kbox"), stick = $("kstick");
   const near = !isKakutei() && yenOf(prize) > 0 && yenOf(prize) < 1000 && Math.random() < NEAR_RATE.kuji;
-  box.classList.add("shake");
-  const rattle = setInterval(() => SE.play("kujiRattle"), TIMING.kujiRattle);   // カラカラ音
+  const tease = near ? pickTease("kuji") : "";
+  const slipHtml = p => `<div class="fo">${p.f}</div><div class="fy">${p.t === "もう一回" ? "" : p.t}</div><small>${p.m}</small>`;
 
-  setTimeout(() => {
-    clearInterval(rattle);
-    box.classList.remove("shake");
-    $("kstick").classList.add("out");   // 棒が出る
+  // 箱を ms のあいだふる（カラカラ音つき）。終わったら then()
+  const shakeBox = (ms, then) => {
+    box.classList.add("shake");
+    const rattle = setInterval(() => SE.play("kujiRattle"), TIMING.kujiRattle);
+    setTimeout(() => { clearInterval(rattle); box.classList.remove("shake"); then(); }, ms);
+  };
+  // 本当の棒が出て、紙が開く
+  const openSlip = () => {
+    stick.classList.add("out");
     SE.play("suzu");
     setTimeout(() => {
-      // 紙を開く
-      $("kslip").innerHTML = `<div class="fo">${prize.f}</div><div class="fy">${prize.t === "もう一回" ? "" : prize.t}</div><small>${prize.m}</small>`;
-      $("kslip").classList.add("on");
-      $("kstick").classList.remove("out");
-      finishRound(prize, near, "あと一歩で" + big.f + "（" + big.t + "）！", kuji);
+      const nearText = { fake: big.f + "の紙が、はがれて落ちた！", stick: "金の棒が出たのに、ひっこんだ！" }[tease] || "あと一歩で" + big.f + "（" + big.t + "）！";
+      const show = () => {
+        $("kslip").innerHTML = slipHtml(prize);
+        $("kslip").classList.add("on");
+        stick.classList.remove("out");
+        finishRound(prize, near, nearText, kuji);
+      };
+      if (tease === "fake") {
+        // 超大吉の紙が開いた！ …と思ったら、ペリッとはがれて下から本当の紙
+        $("kslip").innerHTML = slipHtml(big);
+        $("kslip").classList.add("on");
+        showMessage(big.f + " ！？");
+        SE.play("reach");
+        setTimeout(() => { $("kslip").classList.add("turn"); SE.play("cardFlip"); }, TIMING.kujiFake);
+        setTimeout(() => { $("kslip").classList.remove("turn"); show(); }, TIMING.kujiFake + 450);
+      } else show();
     }, TIMING.kujiSlip);
-  }, TIMING.kujiShake);
+  };
+
+  shakeBox(TIMING.kujiShake, () => {
+    if (tease === "stick") {
+      // 金の棒が出てきた！ …のに、ひっこんで、もう一度ふる
+      stick.classList.add("out", "gold");
+      SE.play("reach");
+      showMessage("金の棒 ！？");
+      setTimeout(() => { stick.classList.remove("out", "gold"); SE.play("kujiRattle"); }, TIMING.kujiStickBack);
+      setTimeout(() => shakeBox(700, openSlip), TIMING.kujiStickBack + 400);
+    } else openSlip();
+  });
 }
 onClick("kujigo", kuji);
 
@@ -377,24 +588,33 @@ function dice(){
   if (!startRound()) return;
   const table = GAMES.dice.table, prize = table[drawPrize(table)];
   const near = !isKakutei() && ["me45", "me123"].includes(prize.role) && Math.random() < NEAR_RATE.dice;
+  const tease = near ? pickTease("dice") : "";
   const { faces, name } = makeDiceFaces(prize.role, near);
   // 3つとも転がす（チリンチリン）
   const timers = diceEls.map(d => {
     d.classList.add("roll");
     return setInterval(() => { showFace(d, rollDie(6)); SE.play("diceRoll"); }, TIMING.diceTick);
   });
-  // 1つずつ止める
-  const stopAt = near ? TIMING.diceStopNear : TIMING.diceStop;
+  // 1つずつ止める。「かたむき」「はね」のときは、3つ目をいったん1の目で止めて、ぐらぐら・ぴょんとしてから本当の目
+  const stopAt = tease === "slow" ? TIMING.diceStopNear : TIMING.diceStop;
+  const extra = tease === "tip" || tease === "hop" ? TIMING.diceTip : 0;
   diceEls.forEach((d, k) => setTimeout(() => {
     clearInterval(timers[k]);
     d.classList.remove("roll");
-    showFace(d, faces[k]);
     SE.play("suzu");
+    if (k === 2 && extra) {
+      showFace(d, 1);
+      d.classList.add(tease);
+      showMessage("ピンゾロ ！？");
+      SE.play("reach");
+      setTimeout(() => { d.classList.remove(tease); showFace(d, faces[k]); SE.play("diceRoll"); }, extra);
+    } else showFace(d, faces[k]);
   }, stopAt[k]));
   // 全部止まったら役の名前、そのあと結果
   setTimeout(() => {
     showMessage(name);
-    setTimeout(() => finishRound(prize, near, "1が2つ並んだのに…あと1つでピンゾロ（" + topPrize(table).t + "）！", dice), TIMING.diceResult);
-  }, stopAt[2] + TIMING.diceName);
+    const nearText = { tip: "1の目でぐらぐらして、倒れた！", hop: "1の目で止まったのに、はねた！" }[tease] || "1が2つ並んだのに…あと1つでピンゾロ（" + topPrize(table).t + "）！";
+    setTimeout(() => finishRound(prize, near, nearText, dice), TIMING.diceResult);
+  }, stopAt[2] + extra + TIMING.diceName);
 }
 onClick("dicego", dice);
