@@ -51,7 +51,7 @@ function startInherit(d){
   box.setAttribute("aria-label", "遺産相続チャンス");
   // 盤：紺と金を交互に。マスの名前は外側に、金額は内側に
   const colors = list.map((x, i) => `${i % 2 ? "#f1dca0" : "#1f3a5f"} ${i * slice}deg ${(i + 1) * slice}deg`).join(",");
-  const labels = list.map((x, i) => `<span class="iw-label ${i % 2 ? "light" : ""}" style="--a:${(i + .5) * slice}deg"><b>${x.name.length > 6 ? x.name.slice(0, 5) + "…" : x.name}</b>${manYen(x.t)}</span>`).join("");
+  const labels = list.map((x, i) => `<span class="iw-label ${i % 2 ? "light" : ""}" style="--a:${(i + .5) * slice}deg"><b>${x.name.length > 7 ? x.name.slice(0, 6) + "…" : x.name}</b>${manYen(x.t)}</span>`).join("");
   box.innerHTML = `<div class="ih-card">
     <p class="ih-title">遺産相続チャンス！</p>
     <p class="ih-who">${who}から、あなたに遺産が届きました</p>
