@@ -83,6 +83,25 @@ body[data-theme=casino] #res{background:#0c0c10;color:var(--ink);border-color:va
 
 
 /* ============================================================
+   ④ ストーリー用の動画の画面（story-video.js）。画面の上に重ねて出す
+   ============================================================ */
+#story{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0009;padding:12px}
+#story[hidden]{display:none}
+#story .story-card{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(92vw,380px);max-height:96dvh;overflow:auto;
+  padding:12px;background:var(--c-paper);color:var(--c-outline);border:3px solid var(--c-outline);border-radius:16px;text-align:center}
+#storyCanvas,#storyVideo{width:auto;height:min(52dvh,420px);aspect-ratio:9/16;border:3px solid var(--c-outline);border-radius:8px;background:#fbf3e2}
+#story:has(#storyDone:not([hidden])) #storyCanvas{display:none}   /* できたら、録画中の絵のかわりに動画を見せる */
+#storyMaking,#storyDone{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+#storyMaking[hidden],#storyDone[hidden]{display:none}
+#storyStatus,#storyWebmText{margin:0;font-size:15px;line-height:1.4}
+.story-progress{width:100%;height:14px;border:2px solid var(--c-outline);border-radius:8px;overflow:hidden;background:var(--c-paper-80,#fff8ea)}
+.story-progress i{display:block;height:100%;width:0;background:var(--c-red)}
+#storySteps{margin:0;padding-left:1.6em;text-align:left;font-size:15px;line-height:1.6}
+#storySave{background:var(--c-red);color:var(--c-paper)}
+.story-small{margin:0;font-size:12px;line-height:1.4;opacity:.8}
+#story .pill{min-height:var(--tap-min)}
+
+/* ============================================================
    ③ 舞台の枠（遊びの画面 .pane）と、上の紅白幕
    幅はどの遊びでも同じ。遊びごとの背景の絵は .pane::after（絵は roulette.css のいちばん下）
    ============================================================ */

@@ -92,16 +92,39 @@
 
 <!-- 回数と合計(st)・シェアと画像で保存・注意書き・あたり表(pay)・合言葉の入力欄(pw)・紙吹雪(cf) -->
 <div id="st"></div>
-<div class="share-row"><a class="pill" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a><button class="pill" id="save" hidden>画像で保存</button></div>
+<div class="share-row"><a class="pill" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a><button class="pill" id="save" hidden>画像で保存</button><button class="pill" id="storyBtn" hidden>ストーリー用の動画を作る</button></div>
+<!-- ストーリー用の動画（story-video.js）：作っている間（storyMaking）と、できたあと（storyDone）。見た目は game-ui.css の④ -->
+<div id="story" hidden><div class="story-card">
+  <canvas id="storyCanvas" aria-label="動画のプレビュー"></canvas>
+  <div id="storyMaking">
+    <p id="storyStatus"></p>
+    <div class="story-progress"><i id="storyBar"></i></div>
+    <button class="pill" id="storyCancel">やめる</button>
+  </div>
+  <div id="storyDone" hidden>
+    <video id="storyVideo" muted playsinline loop controls></video>
+    <button class="pill main" id="storySave">動画を保存・共有</button>
+    <ol id="storySteps"><li>動画を保存する</li><li>Instagram で「ストーリーズ」を開く</li><li>保存した動画を選ぶ</li></ol>
+    <div id="storyWebm" hidden>
+      <p id="storyWebmText"></p>
+      <button class="pill" id="storyStill">かわりに静止画を保存（同じ絵）</button>
+      <p class="story-small">または、画面収録で このプレビューを録画して使えます（iPhone：コントロールセンターの「画面収録」／ Android：クイック設定の「スクリーンレコード」）</p>
+    </div>
+    <button class="pill" id="storyClose">とじる</button>
+  </div>
+  <p class="story-small" id="storyInfo"></p>
+</div></div>
 <p class="notes">※お金は架空です ／ 惜しい演出つき（確率とは関係ありません）</p>
 <div id="pay"></div>
 <div id="pw" hidden><div><b>あいことば</b><input id="pwin" autocomplete="off"><div class="row"><button class="pill" id="pwok">ひらく</button><button class="pill" id="pwx">やめる</button></div></div></div><canvas id="cf"></canvas>
 
-<!-- 読み込み順を変えないこと：賞金表(prizes) → 土台(core) → 6つの遊び(games) → おまけと起動(extra) -->
+<!-- 読み込み順を変えないこと：賞金表(prizes) → 土台(core) → 6つの遊び(games) → おばあちゃん(grandma) → おまけと起動(extra) → ストーリー動画(story-video) -->
 <script src="prizes.js"></script>
 <script src="roulette-core.js"></script>
 <script src="roulette-games.js"></script>
 <script src="roulette-grandma.js"></script>
 <script src="roulette-extra.js"></script>
+<!-- ストーリー用の動画（いちばん最後に読む） -->
+<script src="story-video.js"></script>
 </body>
 </html>
