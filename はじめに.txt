@@ -55,6 +55,7 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   sitemap.xml        検索エンジンに知らせるページの一覧（ホームと遊ぶ画面だけ）。下の「検索に出す」を見る
   robots.txt         検索エンジン向けの案内（サイトマップの場所）。※今の公開のしかたでは読まれない（中に理由を書いた）
   tools/set-site-url.mjs  公開URLを、HTML・sitemap.xml・robots.txt に書き写す道具（下の「公開URLを変えるとき」）
+  googlea0499ae991da0934.html  Google Search Console の所有権の確認用ファイル（Google が作ったもの）。消さない・名前を変えない
   tools/ogp-image.html  ogp.png の「もと」。文字を変えたら、中に書いた手順でスクリーンショットを撮り直す
 
   はじめに.txt       このファイル
