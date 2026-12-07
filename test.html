@@ -65,6 +65,13 @@
     <button id="grandma">次のルーレットで おばあちゃんを出す</button>
   </section>
 
+  <section id="inheritBox" hidden>
+    <h2>遺産相続チャンス</h2>
+    <p><small>ふつうは、能力を全部そろえた人だけ・1回ごとに 1/1000。テストモードのときだけ、次の1回で必ず起こせる（能力がなくても起こる）。
+      遊ぶ画面のショップの下にも、同じ隠しボタンがある</small></p>
+    <p class="days" id="inheritGames"></p>
+  </section>
+
   <section>
     <h2>ほかのページ</h2>
     <a class="btn" href="index.html">ホーム</a>
@@ -121,6 +128,16 @@ $("grandmaBox").hidden = !Release.dev;
 $("grandma").onclick = () => {
   try { sessionStorage.setItem("grandma", "1"); } catch (e) {}
   location.href = Release.href("wheel");
+};
+
+// 遺産相続：次の1回だけ必ず起こす（roulette-inherit.js の inheritComes が見る）。押した遊びを開く
+$("inheritBox").hidden = !Release.dev;
+$("inheritGames").innerHTML = GAME_LIST.filter(g => g.ready).map(g => `<button data-game="${g.id}">${g.name}で起こす</button>`).join("");
+$("inheritGames").onclick = e => {
+  const id = e.target.dataset.game;
+  if (!id) return;
+  try { sessionStorage.setItem("inherit", "1"); } catch (e) {}
+  location.href = Release.href(id);
 };
 
 // テストの記録
