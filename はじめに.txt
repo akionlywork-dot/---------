@@ -8,15 +8,16 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
 ■ ファイルの一覧
 ----------------------------------
 【ホーム（サイトを開くと最初に出る）】
-  index.html         ホーム画面。スクロールしなくても1画面に収まるようにしてある。上から：
-                     タイトル・キャッチコピーと確率 → 新着 → 遊びのメニュー（4列×3段。まだのものはシルエット）
-                     → 次の遊びの予告 → 下のボタン（記録・スタンプ・運勢・遊び方・お年玉帳）
-                     下のボタンを押すと、下からパネルが出てくる（挑戦の記録とXでシェア／来場スタンプ／今日の運勢／遊び方）
-                     画面の低いスマホ（高さ600px以下）では「次の遊び」の箱をかくす（タイルに「あと〇日」が出ているため）
+  index.html         ホーム画面。上から：タイトル・キャッチコピーと確率 → 遊びのメニュー（3列×4段）→ お年玉帳とXでシェア
+                     ・まだの遊びはシルエットと「？？？」、次に解放される遊びは赤い枠と「あと〇日」
+                     ・解放日とその次の日は、その遊びのタイルに斜めの「NEW」の帯
+                     ・右上の「？」で、遊び方のパネルが下から出る
   home.html          前のホームの場所。開くと index.html へ自動で移動する（前のリンクやブックマークのため）
   home.css           ホーム画面の見た目
-  home.js            ホームの中身を作る（確率・新着・シルエット・記録・スタンプ・運勢・お年玉帳）
-  fortune.js         今日の運勢の文章（運勢ごとのひとこと・金運・ラッキーアイテム・ラッキーカラー）。1行足せば増やせる
+  home.js            ホームの中身を作る（確率・シルエット・NEW の帯・遊び方・Xでシェア・お年玉帳）
+  home-extra.js      今は使っていないホームの部品（挑戦の記録・来場スタンプ・今日の運勢の画面）。どのページも読み込んでいない
+                     戻し方はファイルの最初に書いてある
+  fortune.js         今日の運勢の文章（今は使っていない。home-extra.js といっしょに戻すときに使う）
 
 【遊ぶ画面】
   roulette2.html     遊ぶ画面。上のメニューで6つの遊びを切り替える
@@ -73,9 +74,10 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   公開URL・キャッチコピー … schedule.js の SITE_URL（公開したら ここに URL を書く）・CATCH_COPY・HASHTAG
                               ★公開URLは index.html の og:url・og:image（2か所）にも書く（合計3か所）
   Xのカード表示 …………… index.html の <head> の og:〜 / twitter:card、画像は ogp.png
-  シェアの文 ……………… 遊ぶ画面は roulette-extra.js の shareText と PLAY_VERB、ホームは home.js の renderRecord
+  シェアの文 ……………… 遊ぶ画面は roulette-extra.js の shareText と PLAY_VERB、ホームは home.js の updateShare
   来場スタンプ …………… schedule.js の STAMP_FROM / STAMP_TO（期間）と STAMP_TITLES（称号）
-  今日の運勢の文章 ……… fortune.js（出やすさは levels の w）
+                              ※ 今はホームに出していない（スタンプを押すしくみは動いている）
+  今日の運勢の文章 ……… fortune.js（出やすさは levels の w。今はホームに出していない）
   保存画像の中身 ………… roulette-extra.js の saveResultImage（大きさは SAVE_IMAGE）
   確率の表示 ……………… 自動（あたり表・入り口の挑戦表は、賞金表から chances() で計算）
   ボタンの最低の高さ ………bg.css の --tap-min（44px。指で押しやすい大きさ）
@@ -119,7 +121,7 @@ VS Code の Live Server で index.html（ホーム）を開いてください。
   ・JS の読み込み順（変えないこと）
       body のいちばん最初：sound.js → bg.js → schedule.js → prizes.js（効果音・背景・公開日・賞金表を先に用意する）
       遊ぶ画面の最後：    roulette-core.js → roulette-games.js → roulette-grandma.js → roulette-extra.js
-      ホームの最後：      fortune.js → home.js
+      ホームの最後：      home.js（運勢を戻すときは fortune.js → home.js → home-extra.js）
   ・ファイルのない効果音は、コンソールに「404 sounds/〇〇.mp3」と出るが、合成音で鳴っているだけでまちがいではない
   ・お年玉帳の保存形式：localStorage のキー "otoshidama"
       中身は [ {d:時刻, t:金額, m:遊びの名前, s:1なら確定モード}, … ]（新しい300件まで）
