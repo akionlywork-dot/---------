@@ -15,21 +15,15 @@
 <script src="sound.js"></script>
 <script src="bg.js"></script>
 <script src="schedule.js"></script>
-<!-- 上のメニュー：ホームへ・あたり表・音 ／ 6つの遊びの切り替え（data-m が遊びの名前） -->
+<!-- 上のメニュー：ホームへ・あたり表・音
+     遊びの切り替えは、ホームのタイルから（roulette2.html?m=遊びの名前 で開く）。
+     前にあった「6つの遊びの切り替え」#seg は外した（見た目の CSS は roulette.css に残してある。JS は #seg がなくても動く） -->
 <div id="bar">
   <div class="row1">
     <a class="pill" href="index.html">‹ ホーム</a>
     <!-- カジノの切り替えボタンは一時停止中（デザインのコードは残してある） -->
     <button class="pill" id="paybtn">あたり表</button>
     <button class="pill" id="mute" aria-label="音の切り替え">♪</button>
-  </div>
-  <div class="seg dock" id="seg">
-    <button data-m="wheel" class="on"><span class="ic">福</span>ルーレット</button>
-    <button data-m="slot"><span class="ic">籤</span>スロット</button>
-    <button data-m="card"><span class="ic">袋</span>カード</button>
-    <button data-m="gara"><span class="ic">玉</span>ガラポン</button>
-    <button data-m="kuji"><span class="ic">吉</span>おみくじ</button>
-    <button data-m="dice"><span class="ic">采</span>チンチロ</button>
   </div>
 </div>
 <!-- タイトル（すばやく3回タップすると合言葉の入力欄が出る） -->
